@@ -626,6 +626,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-11-27-building-time',date:'2026-11-27',title:'Building plans: construction time',points:['Building plans now show construction speedups needed for every selected stage. Save your construction bonuses with your plan to adjust the estimate.','The existing Push to Backpack button now includes your Construction Speedups target.']},
 {id:'2026-11-18-new-address',date:'2026-11-18',title:'New website address',points:['The tracker is now at https://fox-3685.github.io/. Sign in with your existing account; your Backpack and saved account data are kept.','Foundry and Canyon plans are saved in your browser for each website address. The old site stays available so you can export your existing plans.']},
 {id:'2026-11-15-shards-complete',date:'2026-11-15',title:'All hero shard portraits available',points:['Jeronimo, Wayne, Renee and Ahmose now have their original shard icons. All 19 heroes in the Backpack have their own shard portrait.']},
 {id:'2026-11-15-shard-frames',date:'2026-11-15',title:'Consistent hero shard icons',points:['Hero shard icons now share matching frames and sizing on desktop and phone, including Hector and generic shards.']},
@@ -1777,9 +1778,9 @@ function mountBuildings(){
   buildingPlanner=window.FOXBuildings.mount($('p-buildings'),{
     plan:U.user_metadata&&U.user_metadata.fox_building_plan,
     stock:function(){
-      var out={}; ['Fire Crystals','Refined Fire Crystals'].forEach(function(name,i){
+      var out={}; ['Fire Crystals','Refined Fire Crystals','Construction Speedups'].forEach(function(name,i){
         var it=D.items.find(function(x){return x.name===name;});
-        if(it){var c=calcItem(it);out[i?'rfc':'fc']={have:c.have,target:it.target,projected:svsInfo().state==='missing'||svsInfo().state==='past'?null:c.proj};}
+        if(it){var c=calcItem(it);out[['fc','rfc','speedups'][i]]={have:c.have,target:it.target,projected:svsInfo().state==='missing'||svsInfo().state==='past'?null:c.proj};}
       }); return out;
     },
     savePlan:async function(plan){
@@ -1794,7 +1795,7 @@ function mountBuildings(){
       try{
         for(var k=0;k<changes.length;k++){
           var c=changes[k],it=D.items.find(function(x){return x.name===c.name;});
-          if(!it||!Number.isSafeInteger(c.target)||c.target<0) throw new Error('Invalid target.');
+          if(!it||!Number.isFinite(c.target)||c.target<0||(c.name!=='Construction Speedups'&&!Number.isSafeInteger(c.target))) throw new Error('Invalid target.');
           clearTimeout(timers['i'+it.sort+'target']);
           var r=await SB.from('user_items').update({target:c.target}).eq('sort',it.sort).eq('user_id',owner).select('sort');
           if(r.error||!r.data||r.data.length!==1) throw new Error('Target was not saved.');
