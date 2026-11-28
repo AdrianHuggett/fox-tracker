@@ -150,6 +150,8 @@ Next SvS date and MUR rate (read-only for members; an admin also sees a date pic
 
 ## Canyon planner (R4 and admin only)
 
+Select map elements and use Bring to front or Send to back in the Plan card. The order applies to the current phase and is kept in browser saves, plan codes, and JPEG exports. Undo restores the previous order. Plans with no custom order still draw markers above other annotations.
+
 The roster has four teams (A–D). Tap a player to move them between teams, cycle their role (rally leader, loot gatherer, regular player), or place them on the map. Team and role changes update that player's existing markers across all phases. Three-team saves and plan codes still load with Team D empty.
 
 Curved dotted (C) creates a quadratic arrow in three taps: start, control point, end. Use Select to drag the endpoints or the yellow control diamond. Straight and curved arrows use the same sketch style in the editor and JPEG export.

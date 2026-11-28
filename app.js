@@ -626,6 +626,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-11-28-canyon-layer-order',date:'2026-11-28',title:'Layer controls in Canyon',points:['Select one or more Canyon map elements, then use Bring to front or Send to back to change their order.']},
   {id:'2026-11-28-canyon-marker-size',date:'2026-11-28',title:'Smaller player markers in Canyon',points:['Player markers are 20% smaller on the Canyon map and in the JPEG export.']},
   {id:'2026-11-28-canyon-planner',date:'2026-11-28',title:'Canyon planner: teams and arrows',points:['Canyon now has four teams. Move players between teams or change their roles in the roster to update their markers across all phases.','Draw curved dotted arrows with a single control point, and adjust the curve with Select.']},
   {id:'2026-11-27-building-time',date:'2026-11-27',title:'Building plans: construction time',points:['Building plans now show construction speedups needed for every selected stage. Save your construction bonuses with your plan to adjust the estimate.','The existing Push to Backpack button now includes your Construction Speedups target.']},
@@ -1827,7 +1828,7 @@ function syncCategories(page){if(!categoryPages||!$('category-nav'))return;page=
    Plans live in the viewer's own browser (localStorage), one per legion; nothing is stored in Supabase. */
 function mountFoundry(){var p=$('p-foundry');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="foundry.html?v=20261115-foundry-sketch" title="Foundry Battle planner"></iframe>';}
 /* Canyon Clash planner: same idea as the Foundry planner, on the Lost Canyon map (canyon.html), R4s and admins only. */
-function mountCanyon(){var p=$('p-canyon');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="canyon.html?v=20261128-canyon-marker-size" title="Canyon Clash planner"></iframe>';}
+function mountCanyon(){var p=$('p-canyon');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="canyon.html?v=20261128-canyon-layer-order" title="Canyon Clash planner"></iframe>';}
 /* Alliance layout planner: a self-contained page (layout.html) in an iframe, open to every member. Each member's
    layout is saved on their account (table user_layouts, own row only) through FOXLayoutStore, so it follows them
    on every device; the browser keeps a copy, keyed by the account id passed in the hash. load() resolves

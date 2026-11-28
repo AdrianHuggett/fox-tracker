@@ -4,6 +4,8 @@
    Anything missing from this file simply stays in English. Item names, building names and
    other in-game terms are deliberately left in English. */
 window.I18N_ROWS=[
+  ["Layer controls in Canyon","Controles de capas en Canyon","Canyon'da katman denetimleri","Lagkontroller i Canyon","Ebenensteuerung in Canyon"],
+  ["Select one or more Canyon map elements, then use Bring to front or Send to back to change their order.","Selecciona uno o más elementos del mapa de Canyon y usa Traer al frente o Enviar al fondo para cambiar su orden.","Bir veya daha fazla Canyon harita öğesi seçin, ardından sıralarını değiştirmek için Öne getir veya Arkaya gönder seçeneğini kullanın.","Velg ett eller flere elementer på Canyon-kartet, og bruk Flytt fremst eller Flytt bakerst for å endre rekkefølgen.","Wähle ein oder mehrere Elemente auf der Canyon-Karte aus und nutze In den Vordergrund oder In den Hintergrund, um ihre Reihenfolge zu ändern."],
   ["Smaller player markers in Canyon","Marcadores de jugador más pequeños en Canyon","Canyon'da daha küçük oyuncu işaretleri","Mindre spillermarkører i Canyon","Kleinere Spielermarkierungen in Canyon"],
   ["Player markers are 20% smaller on the Canyon map and in the JPEG export.","Los marcadores de jugador son un 20 % más pequeños en el mapa de Canyon y en la exportación JPEG.","Oyuncu işaretleri Canyon haritasında ve JPEG dışa aktarımında %20 daha küçük.","Spillermarkørene er 20 % mindre på Canyon-kartet og i JPEG-eksporten.","Spielermarkierungen sind auf der Canyon-Karte und im JPEG-Export um 20 % kleiner."],
   ["Canyon planner: teams and arrows","Planificador de Canyon: equipos y flechas","Canyon planlayıcı: takımlar ve oklar","Canyon-planlegger: lag og piler","Canyon-Planer: Teams und Pfeile"],

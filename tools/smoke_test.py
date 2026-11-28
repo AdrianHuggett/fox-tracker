@@ -244,6 +244,15 @@ def run(p, width, name):
         curve = cf.locator('#items [data-id]:has([data-curve-control])')
         assert curve.locator('[data-handle]').count() == 3
         assert 'Q' in curve.locator('path.arrow-ink').first.get_attribute('d')
+        curve_id = curve.get_attribute('data-id')
+        layers = cf.locator('#items > [data-id]')
+        assert layers.last.get_attribute('data-id') == '1'
+        cf.get_by_role('button', name='Bring to front').click()
+        assert layers.last.get_attribute('data-id') == curve_id
+        cf.get_by_role('button', name='Send to back').click()
+        assert layers.first.get_attribute('data-id') == curve_id
+        cf.locator('#undo').click()
+        assert layers.last.get_attribute('data-id') == curve_id
         cf.locator('#copyPlan').click()
         code = cf.locator('#planCode').input_value()
         assert code
@@ -252,6 +261,7 @@ def run(p, width, name):
         cf.locator('#planCode').fill(code)
         cf.locator('#loadPlan').click()
         assert captain.get_attribute('data-role') == 'rally'
+        assert layers.last.get_attribute('data-id') == curve_id
         cf.locator('#createPlan').click()
         text_plan = cf.locator('#planText').input_value()
         assert 'PHASE 1 (3-20 min)' in text_plan and 'FOX territory: Flameguard' in text_plan

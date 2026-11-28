@@ -91,6 +91,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 .btnrow { display: flex; flex-wrap: wrap; gap: 6px; }
 .btn { font: 600 12px var(--body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: default; }
 .btn.danger { color: var(--enemy); }
 .btn[aria-pressed="true"] { border-color: var(--ice); color: var(--ice); }
 .bname { font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: .03em; margin: 0; }
@@ -204,6 +205,10 @@ svg#map.t-roster { cursor: crosshair; }
           <button type="button" class="btn" id="pasteBtn">Paste</button>
           <button type="button" class="btn" id="del">Delete selected</button>
           <button type="button" class="btn danger" id="clearPhase">Clear this phase</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="btn" id="bringToFront" disabled>Bring to front</button>
+          <button type="button" class="btn" id="sendToBack" disabled>Send to back</button>
         </div>
         <div class="btnrow">
           <button type="button" class="btn" id="ghostBtn" aria-pressed="true">Show previous phase</button>
@@ -647,10 +652,21 @@ svg#map.t-roster { cursor: crosshair; }
   }
 
   // players are always drawn last, so they sit above arrows, lines and text
-  function onTop(list) { return list.filter((i) => i.type !== 'marker').concat(list.filter((i) => i.type === 'marker')); }
+  function itemLayer(item) {
+    if (Number.isFinite(item.layer)) return item.layer;
+    return item.type === 'marker' ? 1 : 0;
+  }
+
+  function phaseItems(ph) {
+    return state.items.filter((item) => item.phase === ph).sort((a, b) => itemLayer(a) - itemLayer(b));
+  }
+
   function renderItems() {
-    $('#items').innerHTML = onTop(state.items.filter((i) => i.phase === phase)).map((i) => itemSvg(i, true)).join('');
-    $('#ghost').innerHTML = showGhost && phase > 1 ? onTop(state.items.filter((i) => i.phase === phase - 1)).map((i) => itemSvg(i, false)).join('') : '';
+    $('#items').innerHTML = phaseItems(phase).map((i) => itemSvg(i, true)).join('');
+    $('#ghost').innerHTML = showGhost && phase > 1 ? phaseItems(phase - 1).map((i) => itemSvg(i, false)).join('') : '';
+    const hasSelection = selIds().length > 0;
+    $('#bringToFront').disabled = !hasSelection;
+    $('#sendToBack').disabled = !hasSelection;
   }
 
   function renderScore() {
@@ -948,6 +964,8 @@ svg#map.t-roster { cursor: crosshair; }
   });
   $('#undo').onclick = undo;
   $('#del').onclick = deleteSelected;
+  $('#bringToFront').onclick = () => moveSelectionToLayerEdge(true);
+  $('#sendToBack').onclick = () => moveSelectionToLayerEdge(false);
   let clearArmed = false;
   $('#clearPhase').onclick = () => {
     const msg = $('#clearConfirm');
@@ -996,6 +1014,20 @@ svg#map.t-roster { cursor: crosshair; }
     const ids = selIds();
     if (!ids.length) { toast('Select a drawing first'); return; }
     snapshot(); state.items = state.items.filter((i) => !ids.includes(i.id)); clearSel(); save(); render();
+  }
+  function moveSelectionToLayerEdge(front) {
+    const ids = new Set(selIds());
+    const items = phaseItems(phase);
+    const picked = items.filter((item) => ids.has(item.id));
+    if (!picked.length) return;
+    const edge = front ? items.slice(-picked.length) : items.slice(0, picked.length);
+    if (edge.every((item) => ids.has(item.id))) return;
+
+    snapshot();
+    const firstLayer = front ? itemLayer(items.at(-1)) + 1 : itemLayer(items[0]) - picked.length;
+    picked.forEach((item, index) => { item.layer = firstLayer + index; });
+    save();
+    renderItems();
   }
   function copySel() {
     const ids = selIds();
@@ -1115,7 +1147,7 @@ svg#map.t-roster { cursor: crosshair; }
     return lines.join('\n');
   }
   function phaseSvg(ph) {
-    const items = onTop(state.items.filter((i) => i.phase === ph)).map((i) => itemSvg(i, false)).join('');
+    const items = phaseItems(ph).map((i) => itemSvg(i, false)).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 738" width="1600" height="1181"><defs>${$('#defs').innerHTML}</defs>${$('#bg').innerHTML}${buildingsSvg(ph, false)}${noteSvg(ph, false)}${items}</svg>`;
   }
   function svgToImage(markup) {
