@@ -627,7 +627,7 @@ svg#map.t-roster { cursor: crosshair; }
       const glyph = it.kind === 'team' ? (TEAM_IDS.includes(it.color) ? it.color : it.color === 'E' ? '!' : '•') : k.glyph;
       const fs = it.kind === 'team' ? 22 : 20;
       const fill = it.kind === 'team' ? '#06121c' : '#ffffff';
-      const sc = it.kind === 'rally' ? 0.7 : 0.5; // rally leaders at 70%, other players at half size
+      const sc = it.kind === 'rally' ? 0.56 : (it.kind === 'team' || it.kind === 'loot') ? 0.4 : 0.5;
       return `<g${idAttr} transform="translate(${it.x},${it.y}) scale(${sc})">
         ${sel ? `<circle r="31" fill="none" stroke="#7fd3f5" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
         <circle r="22" fill="${it.kind === 'team' ? c : '#0d1824'}" stroke="${c}" stroke-width="4"/>
