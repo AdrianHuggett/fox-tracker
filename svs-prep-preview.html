@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="FOX Alliance's five-day State of Power preparation guide for Gen 6 and Fire Crystal 8.">
 <title>SvS Prep Guide · FOX Alliance</title>
+<script>
+  if (new URLSearchParams(location.search).get("embedded") === "1") {
+    document.documentElement.classList.add("embedded");
+  }
+</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -30,6 +35,7 @@
   h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
   .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
   .mast { border-bottom: 1px solid var(--line); background: #0d1b29; }
+  .embedded .mast { display: none; }
   .mast .wrap { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 700 1rem var(--display); }
   .brand img { width: 34px; height: 34px; object-fit: contain; }

@@ -626,6 +626,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+{id:'2026-11-30-svs-prep-guide',date:'2026-11-30',title:'SvS Prep Guide',points:['Open Resources → SvS Prep Guide for Gen 6 and FC8 scoring by day and a copyable alliance chat summary.']},
 {id:'2026-11-30-building-targets',date:'2026-11-30',title:'Optional targets in the Buildings planner',points:['Choose No upgrades to keep a building in your plan without adding costs or construction time.']},
   {id:'2026-11-28-canyon-layer-order',date:'2026-11-28',title:'Layer controls in Canyon',points:['Select one or more Canyon map elements, then use Bring to front or Send to back to change their order.']},
   {id:'2026-11-28-canyon-marker-size',date:'2026-11-28',title:'Smaller player markers in Canyon',points:['Player markers are 20% smaller on the Canyon map and in the JPEG export.']},
@@ -1451,6 +1452,7 @@ document.addEventListener('click',function(e){
     if(t.dataset.p==='canyon') mountCanyon();
     if(t.dataset.p==='layout') mountLayout();
     if(t.dataset.p==='events') mountEventGuide();
+    if(t.dataset.p==='svs-prep') mountSvsPrepGuide();
     if(t.dataset.p==='private-profile'&&privatePreview)privatePreview.mount($('p-private-profile'));
     headroomShow();
     return; }
@@ -1823,8 +1825,8 @@ function mountBuildings(){
   if(window.ResizeObserver)new ResizeObserver(syncHeaderHeight).observe(header);
   else window.addEventListener('resize',syncHeaderHeight);
 })();
-var categoryLast={prep:'dash',alliance:'r4',resources:'events'},categoryPages={foxnews:[['foxnews','FOX News']],prep:[['dash','Dashboard'],['stock','Backpack'],['packs','Things to buy'],['private-profile','My profile']],planner:[['planner','All planners'],['buildings','Buildings'],['gear','Chief Gear'],['war','War Academy'],['pets','Pets'],['experts','Experts'],['hero','Hero Gear'],['widgets','Widgets'],['charms','Chief Charms']],alliance:[['admin','Members'],['r4','R4 roles'],['fortress','Fortress rewards'],['foundry','Foundry planner'],['canyon','Canyon planner'],['layout','Layout planner']],resources:[['events','Event guide'],['matrix','Pack contents'],['ref','Reference']]};
-function syncCategories(page){if(!categoryPages||!$('category-nav'))return;page=page||(document.querySelector('.panel.on')||{}).id;page=String(page||'dash').replace(/^p-/,'');var heroTitle=document.querySelector('.hero h1');if(heroTitle)heroTitle.innerHTML='<span class="fox">FOX</span> '+(page==='foxnews'?'News':page==='events'?'Event Guide':'Prep Tracker');var heroSub=document.querySelector('.hero .sub');if(heroSub){if(!heroSub.dataset.prepText)heroSub.dataset.prepText=heroSub.textContent;heroSub.textContent=page==='foxnews'?'Stay up to date with Whiteout Survival: game updates, developer announcements and key takeaways, all in one place.':page==='events'?'Prepare for Whiteout Survival events, from a new state through hero Gen 6.':heroSub.dataset.prepText;}var group=Object.keys(categoryPages).find(function(k){return categoryPages[k].some(function(p){return p[0]===page;});})||'prep';categoryLast[group]=page;[].forEach.call($('category-nav').querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.category===group));});var sub=$('category-sub');sub.innerHTML=categoryPages[group].filter(function(p){return (p[0]!=='private-profile'||PRIVATE_PREVIEW_ACCESS)&&(p[0]!=='admin'||ADMIN)&&((p[0]!=='fortress'&&p[0]!=='foundry'&&p[0]!=='canyon')||FORTRESS_ACCESS);}).map(function(p){return '<button role="tab" data-page="'+p[0]+'" aria-selected="'+(p[0]===page)+'">'+p[1]+'</button>';}).join('');$('category-subwrap').hidden=!U||page==='planner'||page==='foxnews';var stats=document.querySelector('.statspanel');if(stats)stats.hidden=page==='private-profile'||['foxnews','planner','alliance','resources'].indexOf(group)>=0;}
+var categoryLast={prep:'dash',alliance:'r4',resources:'events'},categoryPages={foxnews:[['foxnews','FOX News']],prep:[['dash','Dashboard'],['stock','Backpack'],['packs','Things to buy'],['private-profile','My profile']],planner:[['planner','All planners'],['buildings','Buildings'],['gear','Chief Gear'],['war','War Academy'],['pets','Pets'],['experts','Experts'],['hero','Hero Gear'],['widgets','Widgets'],['charms','Chief Charms']],alliance:[['admin','Members'],['r4','R4 roles'],['fortress','Fortress rewards'],['foundry','Foundry planner'],['canyon','Canyon planner'],['layout','Layout planner']],resources:[['events','Event guide'],['svs-prep','SvS Prep Guide'],['matrix','Pack contents'],['ref','Reference']]};
+function syncCategories(page){if(!categoryPages||!$('category-nav'))return;page=page||(document.querySelector('.panel.on')||{}).id;page=String(page||'dash').replace(/^p-/,'');var section=document.querySelector('.hero');if(section)section.hidden=page==='svs-prep';var heroTitle=document.querySelector('.hero h1');if(heroTitle)heroTitle.innerHTML='<span class="fox">FOX</span> '+(page==='foxnews'?'News':page==='events'?'Event Guide':'Prep Tracker');var heroSub=document.querySelector('.hero .sub');if(heroSub){if(!heroSub.dataset.prepText)heroSub.dataset.prepText=heroSub.textContent;heroSub.textContent=page==='foxnews'?'Stay up to date with Whiteout Survival: game updates, developer announcements and key takeaways, all in one place.':page==='events'?'Prepare for Whiteout Survival events, from a new state through hero Gen 6.':heroSub.dataset.prepText;}var group=Object.keys(categoryPages).find(function(k){return categoryPages[k].some(function(p){return p[0]===page;});})||'prep';categoryLast[group]=page;[].forEach.call($('category-nav').querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.category===group));});var sub=$('category-sub');sub.innerHTML=categoryPages[group].filter(function(p){return (p[0]!=='private-profile'||PRIVATE_PREVIEW_ACCESS)&&(p[0]!=='admin'||ADMIN)&&((p[0]!=='fortress'&&p[0]!=='foundry'&&p[0]!=='canyon')||FORTRESS_ACCESS);}).map(function(p){return '<button role="tab" data-page="'+p[0]+'" aria-selected="'+(p[0]===page)+'">'+p[1]+'</button>';}).join('');$('category-subwrap').hidden=!U||page==='planner'||page==='foxnews';var stats=document.querySelector('.statspanel');if(stats)stats.hidden=page==='private-profile'||['foxnews','planner','alliance','resources'].indexOf(group)>=0;}
 /* Foundry Battle planner: a self-contained page (foundry.html) shown in an iframe, loaded the first time the tab opens.
    Plans live in the viewer's own browser (localStorage), one per legion; nothing is stored in Supabase. */
 function mountFoundry(){var p=$('p-foundry');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="foundry.html?v=20261115-foundry-sketch" title="Foundry Battle planner"></iframe>';}
@@ -1855,6 +1857,31 @@ function mountLayout(){var p=$('p-layout');if(!p||p.querySelector('iframe'))retu
     var size=function(){f.style.height=window.matchMedia('(max-width:820px)').matches?(app.scrollHeight+48)+'px':'';};
     size();if(window.ResizeObserver)new ResizeObserver(size).observe(app);window.addEventListener('resize',size);};}
 function mountEventGuide(){var p=$('p-events');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="events.html?v=20261103-playbooks-links" title="Whiteout Survival event guide"></iframe>';}
+function mountSvsPrepGuide(){
+  var panel=$('p-svs-prep');
+  if(!panel||panel.querySelector('iframe'))return;
+  var frame=document.createElement('iframe');
+  frame.className='foundry-frame';
+  frame.title='SvS Prep Guide';
+  frame.allow='clipboard-write';
+  var observer;
+  frame.addEventListener('load',function(){
+    if(observer)observer.disconnect();
+    var body=frame.contentDocument&&frame.contentDocument.body;
+    if(!body)return;
+    function fit(){
+      var height=Math.ceil(body.getBoundingClientRect().height);
+      if(height>0)frame.style.height=(height+2)+'px';
+    }
+    fit();
+    if(window.ResizeObserver){
+      observer=new ResizeObserver(fit);
+      observer.observe(body);
+    }
+  });
+  frame.src='svs-prep-preview.html?embedded=1&v=20261130-svs-prep-guide';
+  panel.appendChild(frame);
+}
 function goCategoryPage(page){if(page==='private-profile'&&!PRIVATE_PREVIEW_ACCESS)page='dash';if((page==='admin'&&!ADMIN)||((page==='fortress'||page==='foundry'||page==='canyon')&&!FORTRESS_ACCESS))page='r4';var b=document.querySelector('#navtabs button[data-p="'+page+'"]');if(b)b.click();}
 if($('category-nav'))$('category-nav').onclick=function(e){var b=e.target.closest('[data-category]');if(!b)return;var g=b.dataset.category;goCategoryPage(g==='dash'?'dash':g==='planner'?'planner':categoryLast[g]||(g==='alliance'&&ADMIN?'admin':categoryPages[g][0][0]));};
 if($('category-sub'))$('category-sub').onclick=function(e){var b=e.target.closest('[data-page]');if(b)goCategoryPage(b.dataset.page);};

@@ -9,7 +9,7 @@ non-zero if the page throws. Extend the checks below as features change.
 """
 import os, sys, pathlib
 import json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MOCK = (ROOT / 'tools' / 'mock-supabase.js').read_text(encoding='utf-8')
@@ -21,6 +21,8 @@ CATEGORIES['foxnews'] = 'foxnews'
 CATEGORIES['experts'] = 'planner'
 CATEGORIES['gear'] = 'planner'
 CATEGORIES['widgets'] = 'planner'
+TABS.append('svs-prep')
+CATEGORIES['svs-prep'] = 'resources'
 
 def open_tab(pg, tab):
     pg.click(f'#category-nav button[data-category="{CATEGORIES[tab]}"]')
@@ -60,6 +62,17 @@ def run(p, width, name):
             continue
         pg.wait_for_timeout(400)
         pg.screenshot(path=str(OUT / f'{name}-{t}.png'), full_page=True)
+
+    assert open_tab(pg, 'svs-prep')
+    guide = pg.frame_locator('#p-svs-prep iframe')
+    assert guide.get_by_role('heading', name='SvS Prep Guide').is_visible()
+    guide.get_by_role('button', name='Day 4 Train').click()
+    assert guide.locator('#detail h3').inner_text() == 'Hero Development'
+    beast_icon = guide.locator('#matrix-body img[src="item-svs-polar-terror.png"]')
+    beast_icon.scroll_into_view_if_needed()
+    expect(beast_icon).to_have_js_property('naturalWidth', 120)
+    assert open_tab(pg, 'ref')
+    assert pg.locator('.hero').is_visible()
 
     # Feature checks: keep these in sync with docs/03-features.md
     open_tab(pg, 'stock'); pg.wait_for_timeout(300)
