@@ -1864,18 +1864,26 @@ function mountSvsPrepGuide(){
   frame.className='foundry-frame';
   frame.title='SvS Prep Guide';
   frame.allow='clipboard-write';
-  var observer;
+  var observer,pendingFit=0;
   frame.addEventListener('load',function(){
     if(observer)observer.disconnect();
+    if(pendingFit)window.cancelAnimationFrame(pendingFit);
+    pendingFit=0;
     var body=frame.contentDocument&&frame.contentDocument.body;
     if(!body)return;
-    function fit(){
-      var height=Math.ceil(body.getBoundingClientRect().height);
-      if(height>0)frame.style.height=(height+2)+'px';
+    function queueFit(){
+      if(pendingFit)return;
+      // Resizing the frame can reflow its body. Do it after ResizeObserver delivery.
+      pendingFit=window.requestAnimationFrame(function(){
+        pendingFit=0;
+        var height=Math.ceil(body.getBoundingClientRect().height);
+        var next=(height+2)+'px';
+        if(height>0&&frame.style.height!==next)frame.style.height=next;
+      });
     }
-    fit();
+    queueFit();
     if(window.ResizeObserver){
-      observer=new ResizeObserver(fit);
+      observer=new ResizeObserver(queueFit);
       observer.observe(body);
     }
   });
