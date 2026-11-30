@@ -68,9 +68,10 @@ def run(p, width, name):
     assert guide.get_by_role('heading', name='SvS Prep Guide').is_visible()
     guide.get_by_role('button', name='Day 4 Train').click()
     assert guide.locator('#detail h3').inner_text() == 'Hero Development'
-    beast_icon = guide.locator('#matrix-body img[src="item-svs-polar-terror.png"]')
-    beast_icon.scroll_into_view_if_needed()
-    expect(beast_icon).to_have_js_property('naturalWidth', 120)
+    for slug in ('troop-promotion', 'lucky-wheel', 'gathering', 'polar-terror'):
+        icon = guide.locator(f'#matrix-body img[src="item-svs-{slug}.png"]')
+        icon.scroll_into_view_if_needed()
+        expect(icon).to_have_js_property('naturalWidth', 120)
     assert open_tab(pg, 'ref')
     assert pg.locator('.hero').is_visible()
 

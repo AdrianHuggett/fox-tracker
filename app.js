@@ -626,6 +626,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+{id:'2026-11-30-svs-guide-icons',date:'2026-11-30',title:'SvS Prep Guide icons',points:['Find troops, Lucky Wheel and gathering by their icons in the SvS scoring table.']},
 {id:'2026-11-30-svs-prep-guide',date:'2026-11-30',title:'SvS Prep Guide',points:['Open Resources → SvS Prep Guide for Gen 6 and FC8 scoring by day and a copyable alliance chat summary.']},
 {id:'2026-11-30-building-targets',date:'2026-11-30',title:'Optional targets in the Buildings planner',points:['Choose No upgrades to keep a building in your plan without adding costs or construction time.']},
   {id:'2026-11-28-canyon-layer-order',date:'2026-11-28',title:'Layer controls in Canyon',points:['Select one or more Canyon map elements, then use Bring to front or Send to back to change their order.']},
@@ -1887,7 +1888,7 @@ function mountSvsPrepGuide(){
       observer.observe(body);
     }
   });
-  frame.src='svs-prep-preview.html?embedded=1&v=20261130-svs-prep-guide';
+  frame.src='svs-prep-preview.html?embedded=1&v=20261130-svs-guide-icons';
   panel.appendChild(frame);
 }
 function goCategoryPage(page){if(page==='private-profile'&&!PRIVATE_PREVIEW_ACCESS)page='dash';if((page==='admin'&&!ADMIN)||((page==='fortress'||page==='foundry'||page==='canyon')&&!FORTRESS_ACCESS))page='r4';var b=document.querySelector('#navtabs button[data-p="'+page+'"]');if(b)b.click();}
