@@ -72,6 +72,25 @@ with sync_playwright() as p:
   else:
    page.locator('#p-planner button[data-go="buildings"]').click()
   assert page.locator('#bp-time .bp-time-total').inner_text()=='81d 18h 14m'
+  page.locator('#bp-edit-view').click()
+  furnace_target=page.locator('#bp-to-0')
+  furnace_target.select_option(label='No upgrades')
+  assert furnace_target.input_value()=='35'
+  assert int(page.locator('#bp-total').inner_text().replace(',',''))<2808
+  assert page.locator('#bp-push').is_enabled()
+  page.locator('#bp-from-0').select_option('50')
+  assert furnace_target.input_value()=='50'
+  assert furnace_target.locator('option').count()==1
+  for i in range(1,len(PLAN['rows'])):
+   page.locator(f'#bp-to-{i}').select_option(label='No upgrades')
+  assert page.locator('#bp-total').inner_text()=='0'
+  assert page.locator('#bp-time .bp-time-total').inner_text()=='0d 0h 0m'
+  assert page.locator('#bp-push').is_disabled()
+  page.locator('#bp-save-view').click()
+  page.wait_for_function("document.querySelector('#bp-save-view').getAttribute('aria-pressed')==='true'")
+  assert page.locator('#bp-recap .bp-recap-level').first.inner_text()=='FC 10 → No upgrades'
+  rows=page.evaluate("window.__log.filter(x=>x[0]==='auth'&&x[1]==='updateUser').at(-1)[2].data.fox_building_plan.rows")
+  assert len(rows)==len(PLAN['rows']) and all(row['from']==row['to'] for row in rows)
   assert not errors,errors
   print(f'PASS {width}: legacy saved plan, bonuses, save, target preview, cancel, apply, fractional days, Have preserved, no overflow/errors')
   page.close()

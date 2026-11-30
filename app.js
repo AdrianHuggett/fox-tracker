@@ -626,6 +626,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+{id:'2026-11-30-building-targets',date:'2026-11-30',title:'Optional targets in the Buildings planner',points:['Choose No upgrades to keep a building in your plan without adding costs or construction time.']},
   {id:'2026-11-28-canyon-layer-order',date:'2026-11-28',title:'Layer controls in Canyon',points:['Select one or more Canyon map elements, then use Bring to front or Send to back to change their order.']},
   {id:'2026-11-28-canyon-marker-size',date:'2026-11-28',title:'Smaller player markers in Canyon',points:['Player markers are 20% smaller on the Canyon map and in the JPEG export.']},
   {id:'2026-11-28-canyon-planner',date:'2026-11-28',title:'Canyon planner: teams and arrows',points:['Canyon now has four teams. Move players between teams or change their roles in the roster to update their markers across all phases.','Draw curved dotted arrows with a single control point, and adjust the curve with Select.']},

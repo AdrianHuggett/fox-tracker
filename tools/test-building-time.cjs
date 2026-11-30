@@ -17,4 +17,12 @@ assert.equal(api.calculate([{id:'furnace',from:0,to:1},{id:'furnace',from:0,to:1
 assert.equal(api.modifiers({speed:-5,reduction:Infinity}).speed,0);assert.equal(api.modifiers({reduction:200}).reduction,99);
 const plan=[{id:'furnace',from:35,to:40},{id:'infantry-camp',from:35,to:40},{id:'lancer-camp',from:35,to:40},{id:'marksman-camp',from:35,to:40},{id:'embassy',from:30,to:35}];
 result=api.calculate(plan);assert.equal(result.fc,2808);assert.equal(result.rfc,301);
+const noUpgrade={id:'furnace',from:50,to:50};
+const zero=api.calculate([noUpgrade],{speed:100,reduction:20});
+assert.equal(zero.rows.length,1);
+assert.deepEqual([zero.fc,zero.rfc,zero.baseSeconds,zero.seconds,zero.points], [0,0,0,0,0]);
+const mixed=api.calculate([noUpgrade,...plan.slice(1)]);
+const active=api.calculate(plan.slice(1));
+assert.deepEqual([mixed.fc,mixed.rfc,mixed.seconds,mixed.points], [active.fc,active.rfc,active.seconds,active.points]);
+assert.equal(api.clean([{id:'furnace',from:40,to:39}]).length,0);
 console.log('PASS: 395 stages, base times, partial upgrades, bonuses, rounding, legacy plans. Example plan: '+api.duration(result.seconds));
