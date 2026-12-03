@@ -119,6 +119,10 @@ grant execute on function public.set_next_svs(date) to authenticated;
 - `handle_new_user()`: the trigger function on `auth.users` insert (`on_auth_user_created`). It creates the `profiles` row (name from the signup metadata), copies `item_template` into `user_items` (have, target and free = 0) and adds one `user_packs` row per pack (freq 0). **If you add an item or pack type, make sure new and existing members get the rows.**
 - The trigger function behind `stock_history_trim`.
 
+## Grants (since 3 Dec 2026)
+
+`anon` has no right on any app table. `authenticated` has only what the RLS policies use (SELECT/INSERT/UPDATE/DELETE, never TRUNCATE/REFERENCES/TRIGGER); `wos_players` and `wos_sync_state` are SELECT only. A new table must be created with `revoke all … from anon, public` and explicit grants, as `user_layouts` and `wos_players` were. `user_layouts.data` has a 2 MB check constraint.
+
 ## Auth settings (read from `/auth/v1/settings`, 28 Sep)
 
 - Email/password login is on; signup is open (`disable_signup = false`).
