@@ -41,9 +41,9 @@ Set Supabase Site URL to https://fox-3685.github.io/ and allow both that exact U
 
 The code caps the **quantity given** at the weekly limit. If the game caps the **quantity received**, change `exchQty()` so that `lots × get ≤ limit` (i.e. `qty ≤ floor(limit / get) × give`), update the "Max" label wording, and update the What's new text. This matters a lot for 1:300 and 1:50.
 
-## 4. Email copy in `profiles`
+## 4. Email copy in `profiles`: DONE (3 Dec 2026)
 
-`touchProfile()` still writes `profiles.email` on every load; only the admin can read it. Adrian was offered to stop copying it and clear the column. Doing so deletes data, so it needs his "oui". The change: drop `email` from the `touchProfile()` update; SQL `update profiles set email = null;`; optionally revoke UPDATE on that column.
+The site no longer writes `profiles.email`, the 27 copies were cleared and members lost the column UPDATE right (`supabase/clear-profile-emails-2026-12-03.sql`). E-mails live only in Supabase Auth.
 
 ## 5. Housekeeping and older items (status not rechecked)
 
