@@ -10,6 +10,8 @@ Newest first. The commit hashes are on `main`.
 
 - E-mail copies in `profiles` removed at Adrian's request: `touchProfile()` no longer sends the address, the 27 stored copies were set to null and the column UPDATE right was revoked (app cache `20261203-noemail`). Sign-up and sign-in are unaffected (they use Supabase Auth).
 
+- `wos-sync` on-demand mode deployed (version 4) with Adrian's go-ahead. First live test from the site found that the browser call failed ("Failed to fetch"): the function did not answer the CORS preflight. Fixed (CORS headers + OPTIONS, `Access-Control-Allow-Origin: *` because identity is the Authorization header, not a cookie). Checked live with Adrian's session: FOX roster 98 members, positions read in batches; the API's 60 requests/minute limit is reached on a 98-member alliance, so the planner waits 20 s and continues (a full read of one alliance takes 1 to 2 minutes). Anonymous callers get `sign_in` (401), a malformed tag `bad_tag` (400).
+
 ## 11 Nov 2026
 
 - Layout planner: the single "Place FOX + NGT cities from game" button became one Sync button per alliance (Adrian's request): each click asks whiteoutstats.com for that alliance right now through `wos-sync` (new on-demand mode, admins and R4 editors only because it spends his API quota), then places its cities. Works for any alliance of the state whose layout tag matches the game, e.g. WLD.

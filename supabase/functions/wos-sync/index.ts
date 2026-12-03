@@ -27,8 +27,15 @@ const DEMAND_BATCH = 30;
 const CONCURRENCY = 5;
 const REQUEST_TIMEOUT_MS = 90 * 1000; // the API may wait up to 90 s for fresh data
 
+// The site calls this function from the browser (Layout planner Sync buttons), so it answers the CORS preflight.
+// The caller's identity is the Authorization header (no cookies), so any origin may ask; the checks below decide.
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 }
 function num(v: unknown): number | null {
   const n = Number(v);
@@ -43,6 +50,7 @@ function rankOf(m: Record<string, unknown>): number | null {
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const key = Deno.env.get('WOS_API_KEY');
   if (!key) return json({ ok: false, error: 'WOS_API_KEY is not set' }, 500);
   const url = Deno.env.get('SUPABASE_URL')!;
