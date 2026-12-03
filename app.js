@@ -1212,7 +1212,7 @@ function touchProfile(){
   if(!U||!SB) return;
   var meta=U.user_metadata||{};
   try{
-    SB.from('profiles').update({email:U.email||null,
+    SB.from('profiles').update({
       name:String(meta.name||'').trim()||null,
       last_seen:new Date().toISOString()}).eq('id',U.id).then(function(){},function(){});
   }catch(e){}

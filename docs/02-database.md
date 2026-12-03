@@ -12,7 +12,7 @@ RLS is enabled on every table. `anon` has no grants anywhere, and TRUNCATE is re
 |---|---|---|
 | `id` ✔ | uuid, PK | = `auth.users.id` |
 | `name` | text | Copied from the account metadata on every load (`touchProfile`) |
-| `email` | text | Copied on every load. **Never fetched for display** (privacy decision, 28 Sep) |
+| `email` | text | **No longer copied** (3 Dec 2026): cleared, and members can no longer write it. The e-mail lives only in Supabase Auth |
 | `is_admin` ✔ | boolean not null default false | Adrian only. Not writable from the browser |
 | `r4_editor` ✔ | boolean not null default false | Set only by `set_r4_editor()` |
 | `created_at` ✔ | timestamptz not null default now() | |
