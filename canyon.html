@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w+VO90NiRU/ft9y4008Fm0seXWm2kbR2Ld6zA48uFdQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <!-- Canyon Clash planner for R4s. Loaded in an iframe from the Alliance tab (see canyon mount in app.js). Plans are kept in this browser only (localStorage). -->
 <title>Canyon War Room</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -360,7 +361,45 @@ svg#map.t-roster { cursor: crosshair; }
   try { legion = localStorage.getItem(KEY + '-legion') === '2' ? 2 : 1; } catch (e) { /* storage unavailable */ }
   function emptyPlan() { return { nextId: 1, territory: 'S', positions: {}, owners: {}, items: [], notes: {}, roster: 'Team A:\nTeam B:\nTeam C:' }; }
   function freshPlan() { return legion === 1 ? examplePlan() : emptyPlan(); }
-  function normalize(st) { st.territory = TER[st.territory] ? st.territory : 'S'; st.owners = st.owners || {}; st.positions = st.positions || {}; st.items = st.items || []; if (!st.roster) st.roster = legion === 1 ? DEFAULT_ROSTER : emptyPlan().roster; return st; }
+  /* A plan code can come from another member, so every plan is cleaned on load and on import: numbers are real
+     numbers, names and ids are plain tokens, free text stays text (it is escaped when drawn). Nothing from a
+     pasted code reaches the page as markup. */
+  const cNum = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(-100000, Math.min(100000, n)) : d; };
+  const cTok = (v, d = '') => (typeof v === 'string' || typeof v === 'number') && /^[\w-]{1,24}$/.test(String(v)) ? String(v) : d;
+  const cPoint = (p) => Array.isArray(p) ? [cNum(p[0]), cNum(p[1])] : [cNum(p && p.x), cNum(p && p.y)];
+  function cleanItem(it) {
+    if (!it || typeof it !== 'object' || Array.isArray(it)) return null;
+    const o = {};
+    Object.keys(it).forEach((k) => {
+      const v = it[k];
+      if (['x', 'y', 'x1', 'y1', 'x2', 'y2'].includes(k)) o[k] = cNum(v);
+      else if (['id', 'phase'].includes(k)) o[k] = cNum(v, 1);
+      else if (['type', 'kind', 'size', 'color', 'style', 'curveMode', 'team', 'role'].includes(k)) o[k] = cTok(v);
+      else if (k === 'label') o[k] = String(v == null ? '' : v).slice(0, 300);
+      else if (k === 'points' || k === 'originalCurvePoints') o[k] = Array.isArray(v) ? v.slice(0, 1000).map(cPoint) : [];
+      else if (typeof v === 'boolean') o[k] = v;
+      else if (typeof v === 'number') o[k] = cNum(v);
+    });
+    return o.type ? o : null;
+  }
+  function cleanMap(m, valueFn) {
+    const o = {};
+    if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).slice(0, 500).forEach((k) => { if (cTok(k)) o[k] = valueFn(m[k]); });
+    return o;
+  }
+  function cleanPlan(st) {
+    if (!st || typeof st !== 'object' || Array.isArray(st)) st = {};
+    st.items = (Array.isArray(st.items) ? st.items.slice(0, 3000) : []).map(cleanItem).filter(Boolean);
+    st.nextId = cNum(st.nextId, 1);
+    if (st.side !== undefined) st.side = cTok(st.side, 'left');
+    st.positions = cleanMap(st.positions, (p) => ({ x: cNum(p && p.x), y: cNum(p && p.y) }));
+    st.owners = cleanMap(st.owners, (ph) => cleanMap(ph, (v) => cTok(v)));
+    st.notes = cleanMap(st.notes, (t) => String(t == null ? '' : t).slice(0, 4000));
+    if (st.roster !== undefined) st.roster = String(st.roster == null ? '' : st.roster).slice(0, 8000);
+    if (st.notePos && typeof st.notePos === 'object') st.notePos = { x: cNum(st.notePos.x), y: cNum(st.notePos.y) }; else delete st.notePos;
+    return st;
+  }
+  function normalize(st) { st = cleanPlan(st); st.territory = TER[st.territory] ? st.territory : 'S'; st.owners = st.owners || {}; st.positions = st.positions || {}; st.items = st.items || []; if (!st.roster) st.roster = legion === 1 ? DEFAULT_ROSTER : emptyPlan().roster; return st; }
   let state = normalize(load() || freshPlan());
   let phase = 1, tool = 'select', color = 'A', kind = 'team', size = 'M';
   let selected = null, selectedB = null, showGhost = true, editMap = false;

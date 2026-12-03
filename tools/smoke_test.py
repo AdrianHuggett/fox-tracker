@@ -7,10 +7,16 @@ non-zero if the page throws. Extend the checks below as features change.
     pip install playwright && python -m playwright install chromium
     python tools/smoke_test.py
 """
-import os, sys, pathlib
+import os, re, sys, pathlib
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# The iframe pages' Content-Security-Policy carries the hash of their inline script: fail if one is stale
+# (fix with `python tools/csp.py`).
+import subprocess
+if subprocess.run([sys.executable, str(ROOT / 'tools' / 'csp.py'), '--check']).returncode:
+    sys.exit('Stale CSP hash: run python tools/csp.py')
 MOCK = (ROOT / 'tools' / 'mock-supabase.js').read_text(encoding='utf-8')
 OUT = ROOT / 'tools' / 'out'
 OUT.mkdir(exist_ok=True)
@@ -38,6 +44,10 @@ def route(r):
     u = r.request.url
     if 'supabase-js' in u:
         return r.fulfill(body=MOCK, content_type='application/javascript')
+    if u.startswith('file://') and u.split('?')[0].endswith('/index.html'):
+        # The mock replaces supabase-js, so its integrity hash cannot match here: serve the page without it.
+        html = re.sub(r' integrity="[^"]*" crossorigin="anonymous"', '', (ROOT / 'index.html').read_text(encoding='utf-8'))
+        return r.fulfill(body=html, content_type='text/html; charset=utf-8')
     if u.startswith('file://'):
         return r.continue_()
     return r.fulfill(body='', status=200)  # fonts, CDNs: not needed offline

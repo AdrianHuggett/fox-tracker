@@ -45,6 +45,10 @@ Short imperative English subject ("Cap each gear exchange at its weekly limit"),
 
 See `02-database.md` → "How to change the database". Order: SQL approved, then run, then verified, **then** push the front end that uses it.
 
+## Content-Security-Policy of the iframe pages
+
+`layout.html`, `foundry.html`, `canyon.html` and `events.html` each have a `<meta http-equiv="Content-Security-Policy">` that allows their single inline `<script>` by sha256 hash. After editing the script in any of them, run `python tools/csp.py` (rewrites the hashes); the smoke test fails when one is stale. No inline event handlers (`onclick="…"`) in these pages: the policy would block them.
+
 ## Testing harness
 
 - `tools/mock-supabase.js` replaces the jsDelivr Supabase script. It provides an in-memory DB (`window.__DB`), a log of writes (`window.__log`), `from()` with select/eq/order/update/upsert/insert/delete/maybeSingle/single, `rpc()`, and `auth`. The session is a signed-in admin by default; set `window.__MOCK_NO_SESSION = true` before load to test the sign-in screen.

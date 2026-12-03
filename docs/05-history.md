@@ -2,6 +2,10 @@
 
 Newest first. The commit hashes are on `main`.
 
+## 3 Dec 2026
+
+- Security audit (Adrian's request) and fixes. Found and confirmed by test: script injection through pasted codes. A layout code (Layout planner, open to every member) or a plan code (Foundry, Canyon) put unvalidated values into markup (`data-k`, SVG attributes); the pages run in same-origin iframes, so injected script could read the Supabase session. Fixed three ways: every code, account copy and browser copy is cleaned on load and import (`cleanEnts` / `cleanAls` / `cleanLocks` / `cleanGen` in `layout.html`, `cleanPlan` in `foundry.html` and `canyon.html`: real numbers, token-shaped ids and colours, text kept as text); the generator row escapes its key; and the four iframe pages carry a Content-Security-Policy that allows only their own inline script by hash (`tools/csp.py` rewrites the hashes, `tools/smoke_test.py` fails on a stale one), so injected markup could not run even if one gap remained. `index.html` got a subresource-integrity hash on the supabase-js script and `object-src 'none'; base-uri 'self'; form-action 'self'` (no script rule there: the private preview's `srcdoc` iframe inherits it).
+
 ## 11 Nov 2026
 
 - Layout planner: the single "Place FOX + NGT cities from game" button became one Sync button per alliance (Adrian's request): each click asks whiteoutstats.com for that alliance right now through `wos-sync` (new on-demand mode, admins and R4 editors only because it spends his API quota), then places its cities. Works for any alliance of the state whose layout tag matches the game, e.g. WLD.
