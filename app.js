@@ -626,6 +626,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-06-general-sigils',date:'2026-12-06',title:'Backpack: General Expert Sigils deduct automatically',points:['The General Expert Sigils target now drops by itself as you enter each Expert’s own sigils: it only covers what the own sigils do not.']},
   {id:'2026-12-06-backpack-reset',date:'2026-12-06',title:'Backpack: reset to 0',points:['A Reset to 0 button in the Backpack sets every Have, Target and Free / day back to 0 (two taps to confirm). The measured free income is cleared with it; packs you have bought are not touched.']},
 {id:'2026-11-30-svs-guide-icons',date:'2026-11-30',title:'SvS Prep Guide icons',points:['Find troops, Lucky Wheel and gathering by their icons in the SvS scoring table.']},
 {id:'2026-11-30-svs-prep-guide',date:'2026-11-30',title:'SvS Prep Guide',points:['Open Resources → SvS Prep Guide for Gen 6 and FC8 scoring by day and a copyable alliance chat summary.']},
@@ -884,6 +885,16 @@ function saveItem(it,field){
     return SB.from('user_items').update(patch).eq('sort',it.sort).eq('user_id',U.id);
   });
   if(field==='have') noteSnapshot();
+  if((field==='have'||field==='target')&&isOwnSigil(it)) syncGeneralSigils();
+}
+/* General Expert Sigils cover what each Expert's own sigils do not: its target is the sum of what is still missing of the
+   own-sigil targets, so it goes down as the member enters own sigils (the planner pushes it with the same rule). */
+function isOwnSigil(it){ return / Sigils$/.test(it.name)&&it.name!=='General Expert Sigils'; }
+function syncGeneralSigils(){
+  var gen=D.items.find(function(x){return x.name==='General Expert Sigils';}); if(!gen) return;
+  var own=D.items.filter(function(x){return isOwnSigil(x)&&n(x.target)>0;}); if(!own.length) return;
+  var need=own.reduce(function(sum,x){return sum+Math.max(0,n(x.target)-calcItem(x).have);},0);
+  if(need!==n(gen.target)){ gen.target=need; saveItem(gen,'target'); }
 }
 /* Reset: every Have, Target and Free / day of the member's Backpack goes to 0. The measured free income is cleared too
    (the Have values of the saved days are emptied), otherwise it would keep projecting numbers from the old Backpack.

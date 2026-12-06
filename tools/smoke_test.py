@@ -89,8 +89,18 @@ def run(p, width, name):
     open_tab(pg, 'stock'); pg.wait_for_timeout(300)
     expert_rows = pg.locator('#stock tr[data-gn$="Expert Materials"]:not(.xch)')
     assert expert_rows.locator('td.nm').all_text_contents() == [
-        'Kathy Sigils', 'Gareth Sigils', 'Justus Sigils', 'Books of Knowledge'
+        'Kathy Sigils', 'Gareth Sigils', 'Justus Sigils', 'General Expert Sigils', 'Books of Knowledge'
     ], 'Keep Justus with sigils and Books of Knowledge last'
+    # General Expert Sigils cover what the own sigils do not: its target is the sum of what the own sigils still miss
+    def general_target():
+        return pg.evaluate("window.__DB.user_items.find(i=>i.name==='General Expert Sigils').target")
+    assert general_target() == 34
+    # (a target edit, not a Have edit: a Have edit would start a new stock snapshot and move the free-income checks below)
+    own = pg.locator('#stock tr[data-q="gareth sigils"] input.cell[data-k="target"]')
+    own.fill('100'); own.press('Tab'); pg.wait_for_timeout(900)
+    assert general_target() == 74, 'General Expert Sigils target must follow the own-sigil targets'
+    own.fill('60'); own.press('Tab'); pg.wait_for_timeout(900)
+    assert general_target() == 34
     for expert in ['Gareth', 'Justus']:
         art = pg.locator(f'#stock tr[data-q="{expert.lower()} sigils"] img.item-art')
         assert art.get_attribute('src') == ('item-justus-sigils-v2.png' if expert == 'Justus' else 'item-gareth-sigils.png')
