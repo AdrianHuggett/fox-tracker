@@ -8,7 +8,8 @@ non-zero if the page throws. Extend the checks below as features change.
     python tools/smoke_test.py
 """
 import os, re, sys, pathlib
-from playwright.sync_api import sync_playwright
+import json
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -26,6 +27,8 @@ CATEGORIES['foxnews'] = 'foxnews'
 CATEGORIES['experts'] = 'planner'
 CATEGORIES['gear'] = 'planner'
 CATEGORIES['widgets'] = 'planner'
+TABS.append('svs-prep')
+CATEGORIES['svs-prep'] = 'resources'
 
 def open_tab(pg, tab):
     pg.click(f'#category-nav button[data-category="{CATEGORIES[tab]}"]')
@@ -69,6 +72,18 @@ def run(p, width, name):
             continue
         pg.wait_for_timeout(400)
         pg.screenshot(path=str(OUT / f'{name}-{t}.png'), full_page=True)
+
+    assert open_tab(pg, 'svs-prep')
+    guide = pg.frame_locator('#p-svs-prep iframe')
+    assert guide.get_by_role('heading', name='SvS Prep Guide').is_visible()
+    guide.get_by_role('button', name='Day 4 Train').click()
+    assert guide.locator('#detail h3').inner_text() == 'Hero Development'
+    for slug in ('troop-promotion', 'lucky-wheel', 'gathering', 'polar-terror'):
+        icon = guide.locator(f'#matrix-body img[src="item-svs-{slug}.png"]')
+        icon.scroll_into_view_if_needed()
+        expect(icon).to_have_js_property('naturalWidth', 120)
+    assert open_tab(pg, 'ref')
+    assert pg.locator('.hero').is_visible()
 
     # Feature checks: keep these in sync with docs/03-features.md
     open_tab(pg, 'stock'); pg.wait_for_timeout(300)
@@ -224,6 +239,58 @@ def run(p, width, name):
         cfr.evaluate("""() => { const t = document.querySelector('#blds .bld[data-b="F10"] text'), r = t.getBoundingClientRect(), o = { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, pointerId: 1 };
             t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', o)); }"""); pg.wait_for_timeout(300)
         print(f'[{name}] canyon:', n, 'buildings |', cf.locator('#binfo .bname').text_content())
+        cf.locator('[data-legion="2"]').click()
+        canyon_key = 'fox-canyon-war-room-v1-L2'
+        legacy_plan = {
+            'nextId': 3, 'territory': 'F', 'positions': {}, 'owners': {'1': {'F10': 'us'}}, 'notes': {},
+            'roster': 'Team A: Captain,\nTeam B:\nTeam C:',
+            'items': [{ 'id': ph, 'phase': ph, 'type': 'marker', 'kind': 'team',
+                        'color': 'A', 'x': 200, 'y': 200, 'label': 'Captain'} for ph in (1, 2)],
+        }
+        cfr.evaluate('([key, plan]) => localStorage.setItem(key, JSON.stringify(plan))', [canyon_key, legacy_plan])
+        cfr.goto(cfr.url)
+        assert cf.locator('[data-addteam]').count() == 4
+        assert 'Flameguard' in cf.locator('#territory').text_content()
+        captain = cf.locator('[data-player="Captain"]')
+        captain.click()
+        cf.locator('[data-player-team]').select_option('D')
+        captain.click()
+        assert captain.get_attribute('data-role') == 'rally'
+        result = cfr.evaluate('key => JSON.parse(localStorage.getItem(key))', canyon_key)
+        assert result['owners'] == legacy_plan['owners']
+        assert [(m['phase'], m['color'], m['kind']) for m in result['items']] == [(1, 'D', 'rally'), (2, 'D', 'rally')]
+
+        cf.locator('[data-tool="cpath"]').click()
+        canvas = cf.locator('#map')
+        bounds = canvas.bounding_box()
+        for x, y in ((0.32, 0.18), (0.46, 0.36), (0.64, 0.18)):
+            canvas.click(position={'x': x * bounds['width'], 'y': y * bounds['height']})
+        curve = cf.locator('#items [data-id]:has([data-curve-control])')
+        assert curve.locator('[data-handle]').count() == 3
+        assert 'Q' in curve.locator('path.arrow-ink').first.get_attribute('d')
+        curve_id = curve.get_attribute('data-id')
+        layers = cf.locator('#items > [data-id]')
+        assert layers.last.get_attribute('data-id') == '1'
+        cf.get_by_role('button', name='Bring to front').click()
+        assert layers.last.get_attribute('data-id') == curve_id
+        cf.get_by_role('button', name='Send to back').click()
+        assert layers.first.get_attribute('data-id') == curve_id
+        cf.locator('#undo').click()
+        assert layers.last.get_attribute('data-id') == curve_id
+        cf.locator('#copyPlan').click()
+        code = cf.locator('#planCode').input_value()
+        assert code
+        cfr.goto(cfr.url)
+        assert captain.get_attribute('data-team') == 'D'
+        cf.locator('#planCode').fill(code)
+        cf.locator('#loadPlan').click()
+        assert captain.get_attribute('data-role') == 'rally'
+        assert layers.last.get_attribute('data-id') == curve_id
+        cf.locator('#createPlan').click()
+        text_plan = cf.locator('#planText').input_value()
+        assert 'PHASE 1 (3-20 min)' in text_plan and 'FOX territory: Flameguard' in text_plan
+        assert 'Team D: ⭐Captain' in text_plan
+        cf.locator('#planImg').wait_for(state='visible')
 
     b.close()
     return errs

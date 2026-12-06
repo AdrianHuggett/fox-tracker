@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="FOX Alliance's five-day State of Power preparation guide for Gen 6 and Fire Crystal 8.">
+<title>SvS Prep Guide · FOX Alliance</title>
+<script>
+  if (new URLSearchParams(location.search).get("embedded") === "1") {
+    document.documentElement.classList.add("embedded");
+  }
+</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #08131f; --surface: #101f2e; --line: #294054;
+    --ink: #eef5fa; --muted: #a8bed1; --ice: #75dcf6;
+    --green: #85ebbf; --green-bg: #173a34; --amber: #ffe09d; --amber-bg: #483621;
+    --display: "Chakra Petch", "IBM Plex Sans", sans-serif;
+    --body: "IBM Plex Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 var(--body); scrollbar-color: #466980 var(--bg); }
+  ::selection { color: #08131f; background: var(--ice); }
+  :focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+  a { color: var(--ice); text-underline-offset: .22em; }
+  button, textarea { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .65; }
+  button, .day-detail { -webkit-tap-highlight-color: transparent; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { font-family: var(--display); line-height: 1.1; }
+  h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
+  .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+  .mast { border-bottom: 1px solid var(--line); background: #0d1b29; }
+  .embedded .mast { display: none; }
+  .mast .wrap { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 700 1rem var(--display); }
+  .brand img { width: 34px; height: 34px; object-fit: contain; }
+  .state { color: var(--muted); font-size: .84rem; white-space: nowrap; }
+  .hero {
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(90deg, #0c1d2d 6%, #0c1d2df0 36%, #0c1d2d60 78%),
+      linear-gradient(0deg, #0c1d2d 0%, #0c1d2d00 65%), url("art-hero.jpg") 65% 48% / cover, #102a40;
+  }
+  .hero .wrap { padding-block: 49px 42px; }
+  h1 { font-size: clamp(2.25rem, 6vw, 4.6rem); letter-spacing: -.038em; text-wrap: balance; }
+  .scope { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 13px; color: var(--ice); }
+  .scope span { border: 1px solid #487189; border-radius: 6px; padding: 2px 8px; background: #122b3f; color: #ceeffa; font-weight: 600; font-size: .88rem; }
+  .hero p { max-width: 51ch; margin-top: 14px; color: #d4e4ef; }
+  main { padding-block: 30px 40px; }
+  .section-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .day-controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+  .day-controls button { min-width: 0; min-height: 62px; padding: 8px 5px; color: var(--ink); background: #0e1e2e; border: 1px solid var(--line); border-radius: 8px; }
+  .day-controls button:hover { border-color: #6c9db7; background: #162d41; }
+  .day-controls button[aria-pressed="true"] { border-color: var(--ice); background: #19374b; color: #d6f8ff; }
+  .day-number { display: block; font: 700 1.02rem var(--display); }
+  .day-short { display: block; color: #bdcedb; font-size: .8rem; }
+  .day-detail {
+    display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 2fr); gap: 18px;
+    margin-top: 10px; padding: 18px 20px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--surface); box-shadow: 0 12px 24px #030a1338;
+  }
+  .day-detail h3 { font-size: 1.35rem; }
+  .day-detail .label { display: inline-block; margin-top: 7px; color: var(--green); font-size: .89rem; }
+  .day-detail ul { margin: 0; padding-left: 20px; color: #d4e4ef; }
+  .day-detail li + li { margin-top: 5px; }
+  .day-detail li::marker { color: var(--ice); }
+  .day-detail.changed { animation: day-in 230ms cubic-bezier(.16,1,.3,1); }
+  @keyframes day-in { from { opacity: .8; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .day-detail.changed { animation: none; } }
+  .matrix { margin-top: 34px; }
+  .button { min-height: 44px; max-width: 100%; border: 1px solid #52758d; border-radius: 7px; padding: 7px 13px; background: #12283c; color: #eaf8ff; font-weight: 600; }
+  .button:hover { background: #1b3a52; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 15px; list-style: none; padding: 0; margin: 0 0 7px; color: #d6e3ec; font-size: .875rem; }
+  .legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .same-rate { margin-bottom: 13px; color: var(--muted); font-size: .875rem; }
+  .mark { display: inline-grid; place-items: center; width: 27px; height: 25px; border-radius: 5px; font-weight: 700; font-size: .94rem; line-height: 1; }
+  .best .mark { color: var(--green); background: var(--green-bg); }
+  .eligible .mark { color: #b6eaff; background: #193448; }
+  .none .mark { color: #aec0ce; }
+  .verify .mark { color: var(--amber); background: var(--amber-bg); }
+  .table-frame { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  col.item-col { width: 35%; }
+  col.day-col { width: 7.7%; }
+  thead { background: #14293b; }
+  thead th { padding: 11px 4px; color: #d7e9f5; font: 700 .9rem var(--display); }
+  thead th:first-child, tbody th { text-align: left; padding-left: 15px; }
+  tbody th, tbody td { border-top: 1px solid #22394d; }
+  tbody th { padding-block: 8px; font-weight: 600; text-wrap: pretty; }
+  tbody td { text-align: center; }
+  tbody tr:nth-child(odd) { background: #0d1b29; }
+  tbody tr:nth-child(even) { background: #102030; }
+  tbody td:nth-child(7) { text-align: right; padding: 6px 15px 6px 6px; color: #d7e8f4; font-size: .87rem; }
+  thead th:last-child { text-align: right; padding-right: 15px; }
+  td.focus-day, th.focus-day { background: #71cff513; }
+  thead th.focus-day { color: var(--ice); box-shadow: inset 0 -2px var(--ice); }
+  .item { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 9px; line-height: 1.22; }
+  .item-art { width: 26px; height: 26px; object-fit: contain; grid-column: 1; }
+  .item-name { grid-column: 2; overflow-wrap: anywhere; }
+  .mobile-points { display: none; }
+  .verify-note { max-width: 78ch; margin-top: 12px; color: #d5e2eb; font-size: .9rem; }
+  .verify-note strong { color: var(--amber); }
+  .sources { margin-top: 20px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
+  .sources a { display: inline-block; margin: 4px 13px 4px 0; }
+  .sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+  .copy-status { margin-bottom: 8px; color: var(--ice); font-size: .875rem; }
+  .copy-status:empty { margin: 0; }
+  .chat-preview { display: block; width: 100%; min-height: 180px; margin-bottom: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: #12283c; color: var(--ink); caret-color: var(--ice); }
+  .chat-preview[hidden] { display: none; }
+  @media (max-width: 640px) {
+    .wrap { width: calc(100% - 28px); }
+    .hero { background-position: center, center, 59% center; }
+    .hero .wrap { padding-block: 24px 23px; }
+    main { padding-top: 23px; }
+    .day-controls { gap: 4px; }
+    .day-controls button { min-height: 56px; padding-inline: 2px; }
+    .day-short { font-size: .7rem; }
+    .day-detail { grid-template-columns: 1fr; padding: 13px 14px; gap: 9px; }
+    .day-detail h3 { font-size: 1.18rem; }
+    .day-detail li { font-size: .9rem; }
+    .matrix { margin-top: 24px; }
+    col.item-col { width: 49%; }
+    col.day-col { width: 10.2%; }
+    col.points-col, thead th:last-child, tbody td:nth-child(7) { display: none; }
+    thead th:first-child, tbody th { padding-left: 8px; }
+    tbody th { font-size: .86rem; }
+    .item { grid-template-columns: 20px minmax(0, 1fr); gap: 5px; }
+    .item-art { width: 20px; height: 20px; }
+    .mobile-points { display: block; margin-top: 3px; color: var(--muted); font-size: .72rem; font-weight: 400; }
+    .mark { width: 24px; height: 24px; }
+  }
+  @media (max-width: 360px) {
+    .wrap { width: calc(100% - 20px); }
+    .day-short { font-size: .64rem; }
+    .item { column-gap: 4px; grid-template-columns: 17px minmax(0, 1fr); }
+    .item-art { width: 17px; height: 17px; }
+  }
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <a class="brand" href="./index.html"><img src="art-fox.png" alt="">FOX Prep Tracker</a>
+    <span class="state">STATE #3685</span>
+  </div>
+</header>
+<div class="hero">
+  <div class="wrap">
+    <h1>SvS Prep Guide</h1>
+    <div class="scope"><span>GEN 6</span><span>FC8</span></div>
+    <p>See what to spend each day of State of Power and what to save for later in the week.</p>
+  </div>
+</div>
+<main class="wrap">
+  <section aria-labelledby="daily-title">
+    <div class="section-head"><h2 id="daily-title">Day-by-day plan</h2></div>
+    <div class="day-controls" role="group" aria-label="Highlight a preparation day" id="days"></div>
+    <div class="day-detail" id="detail" aria-live="polite" aria-atomic="true"></div>
+  </section>
+  <section class="matrix" aria-labelledby="matrix-title">
+    <div class="section-head">
+      <h2 id="matrix-title">What scores when</h2>
+      <button type="button" class="button" id="copy">Copy for alliance chat</button>
+    </div>
+    <p id="copy-status" role="status" class="copy-status"></p>
+    <textarea id="chat-preview" class="chat-preview" readonly hidden aria-label="Alliance chat text to copy"></textarea>
+    <ul class="legend" aria-label="Scoring guide key">
+      <li class="best"><span aria-hidden="true" class="mark">✓</span> Recommended</li>
+      <li class="eligible"><span aria-hidden="true" class="mark">+</span> Also scores</li>
+      <li class="none"><span aria-hidden="true" class="mark">–</span> No direct points</li>
+      <li class="verify"><span aria-hidden="true" class="mark">?</span> Check in game</li>
+    </ul>
+    <p class="same-rate" id="same-rate">Eligible days share the same base points for each action. Time your queues around State buffs.</p>
+    <div class="table-frame">
+      <table aria-labelledby="matrix-title" aria-describedby="same-rate expert-note">
+        <colgroup><col class="item-col"><col class="day-col" span="5"><col class="points-col"></colgroup>
+        <thead><tr>
+          <th scope="col">Resource or action</th>
+          <th scope="col" aria-label="Day 1">D1</th><th scope="col" aria-label="Day 2">D2</th>
+          <th scope="col" aria-label="Day 3">D3</th><th scope="col" aria-label="Day 4">D4</th>
+          <th scope="col" aria-label="Day 5">D5</th><th scope="col">Base points</th>
+        </tr></thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+    <p class="verify-note" id="expert-note"><strong>Expert speedups on Day 3.</strong> Public guides disagree. Check State of Power → Day 3 → Point Details before spending them. Expert Sigils and Books of Knowledge are listed on Day 3.</p>
+  </section>
+  <footer class="sources">
+    <a href="https://www.whiteoutsurvival.wiki/events/svs-state-of-power/">State of Power wiki</a>
+    <a href="https://frostline.tools/data/svs-points/">Base point tables</a>
+    <a href="https://www.whiteoutsurvival.wiki/events/lucky-wheel/">Lucky Wheel</a>
+    <a href="https://wostools.net/svs-prep-phase-guide">WoSTools prep guide</a>
+  </footer>
+</main>
+<script>
+  const days = [
+    { short: "Build", title: "City Construction", focus: "Fire Crystals · construction", tips: [
+      "Start your planned building upgrades after the construction buff begins. Fire Crystals and Refined Fire Crystals score when each stage starts."
+    ] },
+    { short: "Research", title: "Basic Skills Up", focus: "War Academy · Renee · gathering", tips: [
+      "Start planned War Academy tech under the research buff. If it unlocks Helios troops, plan to promote them on Day 4.",
+      "Spin for Renee after claiming any available Day 2 chips. Time gatherers to return during Day 2."
+    ] },
+    { short: "Hunt", title: "Beast Slay", focus: "Stamina · Polar Terror · pets", tips: [
+      "Use saved stamina for beasts and take turns starting Polar Terror rallies.",
+      "Use pet materials today if needed. Hero shards, Wheel spins, Expert Sigils and Books also score."
+    ] },
+    { short: "Train", title: "Hero Development", focus: "Troop promotions · Chief Charms", tips: [
+      "Schedule and claim completed troop batches on Day 4. Promoting T10 to unlocked T11 Helios gives 15 base points per troop.",
+      "Training speedups help finish batches today. The points come from the troops, with no separate points for the minutes."
+    ] },
+    { short: "Gear", title: "Power Boost", focus: "Chief Gear · flexible reserves", tips: [
+      "Use Chief Gear here. Pets and Wild Marks can also score today.",
+      "Essence Stones, Widgets and Mithril keep their Day 4 rate. Spend your reserve according to the State score."
+    ] }
+  ];
+
+  const resources = [
+    ["Fire Crystals", "item-fire-crystals.png", "BA--A", "2,000 each"],
+    ["Refined Fire Crystals", "item-refined-fire-crystals.png", "BA--A", "30,000 each"],
+    ["FC Shards · War Academy", "item-fire-crystal-shards.png", "AB--A", "1,000 each"],
+    ["Construction speedups", "item-construction-speedups.png", "BA--A", "30/min"],
+    ["Research speedups", "item-research-speedups.png", "AB--A", "30/min"],
+    ["Expert learning speedups", "item-expert-skill-learning-speedups.png", "AB?-A", "30/min"],
+    ["Training speedups · direct", "item-training-speedups.png", "AA--A", "30/min"],
+    ["Troops trained or promoted", "item-svs-troop-promotion.png", "---B-", "60 per new T10 · 75 per new T11"],
+    ["Lucky Wheel", "item-svs-lucky-wheel.png", "-BA--", "8,000/spin"],
+    ["Hero Shards · ascension", "item-mythic-hero-shards.png", "-BA--", "350 rare · 1,220 epic · 3,040 mythic"],
+    ["Named Expert Sigils", "item-valeria-sigils.png", "-BA--", "6,000 each"],
+    ["Books of Knowledge", "item-books-of-knowledge.png", "-BA--", "60 each"],
+    ["Wilderness gathering", "item-svs-gathering.png", "-B---", "By resource and amount"],
+    ["Beasts / lead Polar Terror rallies", "item-svs-polar-terror.png", "--B--", "9,000–12,000 / 30,000"],
+    ["Pet advancement", "item-taming-manuals.png", "--A-B", "50 per advancement score"],
+    ["Wild Marks · pet refinement", "item-advanced-wild-marks.png", "--A-B", "1,150 common · 15,000 advanced"],
+    ["Chief Charms", "item-charm-designs.png", "A-AB-", "70 per Charm score"],
+    ["Essence Stones", "item-essence-stones.png", "---AB", "4,000 each"],
+    ["Hero Widgets", "item-widgets-clean.png", "---AB", "8,000 each"],
+    ["Mithril", "item-mithril.png", "---AB", "144,000 each"],
+    ["Chief Gear · excluding Charms", "item-design-plans.png", "----B", "36 per Gear score"]
+  ];
+
+  const marks = {
+    B: ["best", "✓", "Recommended", "✅"],
+    A: ["eligible", "+", "Also scores", "🆗"],
+    "-": ["none", "–", "No direct points", "🚫"],
+    "?": ["verify", "?", "Check in game", "❔"]
+  };
+
+  const dayControls = document.querySelector("#days");
+  const detail = document.querySelector("#detail");
+  const matrix = document.querySelector("#matrix-body");
+  const chatPreview = document.querySelector("#chat-preview");
+  const copyStatus = document.querySelector("#copy-status");
+
+  dayControls.innerHTML = days.map((day, i) =>
+    `<button type="button" data-day="${i}" aria-pressed="false"><span class="day-number">Day ${i + 1}</span><span class="day-short">${day.short}</span></button>`
+  ).join("");
+
+  matrix.innerHTML = resources.map(([name, art, scores, points]) =>
+    `<tr><th scope="row"><span class="item">
+      ${art ? `<img class="item-art" src="${art}" alt="" width="26" height="26" loading="lazy">` : ""}
+      <span class="item-name">${name}<span class="mobile-points">${points}</span></span>
+    </span></th>${Array.from(scores, (score) => {
+      const [style, glyph, label] = marks[score];
+      return `<td class="${style}"><span class="mark" aria-hidden="true">${glyph}</span><span class="sr">${label}</span></td>`;
+    }).join("")}<td>${points}</td></tr>`
+  ).join("");
+
+  function showDay(index, animate) {
+    const day = days[index];
+    for (const button of dayControls.children) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.day) === index));
+    }
+    detail.innerHTML = `<div><h3>${day.title}</h3><span class="label">${day.focus}</span></div>
+      <ul>${day.tips.map((tip) => `<li>${tip}</li>`).join("")}</ul>`;
+    const frame = document.querySelector(".table-frame");
+    for (const cell of frame.querySelectorAll(".focus-day")) cell.classList.remove("focus-day");
+    for (const cell of frame.querySelectorAll(`tr > :nth-child(${index + 2})`)) cell.classList.add("focus-day");
+    if (animate) {
+      detail.classList.remove("changed");
+      void detail.offsetWidth;
+      detail.classList.add("changed");
+    }
+  }
+
+  dayControls.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-day]");
+    if (button) showDay(Number(button.dataset.day), true);
+  });
+
+  const chatText = [
+    "👑 FOX SvS Prep · Gen 6 / FC8",
+    "　１｜２｜３｜４｜５",
+    ...resources.map(([name, , scores]) => Array.from(scores, (score) => marks[score][3]).join("｜") + "｜" + name),
+    "✅ Recommended · 🆗 Also scores · 🚫 No direct points · ❔ Check in game",
+    "Day 4: training speedups finish batches. Completed troops score.",
+    "Day 3: verify Expert learning speedups in Point Details."
+  ].join("\n");
+
+  document.querySelector("#copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(chatText);
+      chatPreview.hidden = true;
+      copyStatus.textContent = "Guide copied. Paste it into alliance chat.";
+    } catch {
+      chatPreview.value = chatText;
+      chatPreview.hidden = false;
+      chatPreview.focus();
+      chatPreview.select();
+      copyStatus.textContent = "Clipboard unavailable. Copy the selected text manually.";
+    }
+  });
+
+  showDay(0, false);
+</script>
+</body>
+</html>

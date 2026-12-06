@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w+VO90NiRU/ft9y4008Fm0seXWm2kbR2Ld6zA48uFdQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-683cF+B3sxmb1xy3zeagdHH/oboHuxWNxldrUVPfdrA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <!-- Canyon Clash planner for R4s. Loaded in an iframe from the Alliance tab (see canyon mount in app.js). Plans are kept in this browser only (localStorage). -->
 <title>Canyon War Room</title>
@@ -65,7 +65,7 @@ h1 span { color: var(--fox); }
 .maskctl output { font: 500 11px var(--mono); min-width: 4ch; color: var(--fg); }
 svg#map { display: block; width: 100%; height: auto; max-height: calc(100vh - 150px); aspect-ratio: 1000 / 738; overscroll-behavior: contain; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 svg#map.t-select { cursor: default; }
-svg#map.t-attack, svg#map.t-route, svg#map.t-path, svg#map.t-dpath, svg#map.t-pen, svg#map.t-marker, svg#map.t-text { cursor: crosshair; }
+svg#map.t-attack, svg#map.t-route, svg#map.t-path, svg#map.t-dpath, svg#map.t-cpath, svg#map.t-pen, svg#map.t-marker, svg#map.t-text { cursor: crosshair; }
 svg#map.t-eraser { cursor: not-allowed; }
 svg#map.editmap .bld { cursor: move; }
 
@@ -92,6 +92,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 .btnrow { display: flex; flex-wrap: wrap; gap: 6px; }
 .btn { font: 600 12px var(--body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: default; }
 .btn.danger { color: var(--enemy); }
 .btn[aria-pressed="true"] { border-color: var(--ice); color: var(--ice); }
 .bname { font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: .03em; margin: 0; }
@@ -117,7 +118,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 .chipx { font: 700 12px var(--body); color: var(--enemy); background: transparent; border: 0; cursor: pointer; padding: 2px 4px; }
 .addrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; margin-bottom: 6px; }
 .addrow input { padding: 5px 8px; font-size: 13px; }
-.addrow select { font: 600 12px var(--body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+.addrow select, .player-team { font: 600 12px var(--body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+.player-team { justify-self: start; }
 .addrow .btn { padding: 5px 9px; }
 svg#map.t-roster { cursor: crosshair; }
 .planbtn { font: 700 15px var(--display); letter-spacing: .06em; text-transform: uppercase; color: #0a131d; background: var(--fox); border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
@@ -171,6 +173,8 @@ svg#map.t-roster { cursor: crosshair; }
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 14l3-7 5 4 2-6"/><path d="M9.6 4.6L13 2l.6 4.2z" fill="currentColor" stroke="none"/></svg>Path<kbd>L</kbd></button>
       <button type="button" class="tool" data-tool="dpath" aria-pressed="false">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.1 3.4"><path d="M2 14l3-7 5 4 2-6"/><path d="M9.6 4.6L13 2l.6 4.2z" fill="currentColor" stroke="none"/></svg>Dotted<kbd>D</kbd></button>
+      <button type="button" class="tool" data-tool="cpath" aria-pressed="false" title="Tap a start, one control point, then the end. Use Select to drag the yellow diamond.">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0.1 3.4"><path d="M2 14C2 3 8 12 12 4"/><path d="M9 3l5-1-1 5z" fill="currentColor" stroke="none"/></svg>Curved dotted<kbd>C</kbd></button>
       <button type="button" class="tool" data-tool="pen" aria-pressed="false">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12c3-6 5 2 8-3s3-5 4-6"/></svg>Pen<kbd>P</kbd></button>
       <button type="button" class="tool" data-tool="text" aria-pressed="false">
@@ -204,6 +208,10 @@ svg#map.t-roster { cursor: crosshair; }
           <button type="button" class="btn danger" id="clearPhase">Clear this phase</button>
         </div>
         <div class="btnrow">
+          <button type="button" class="btn" id="bringToFront" disabled>Bring to front</button>
+          <button type="button" class="btn" id="sendToBack" disabled>Send to back</button>
+        </div>
+        <div class="btnrow">
           <button type="button" class="btn" id="ghostBtn" aria-pressed="true">Show previous phase</button>
           <button type="button" class="btn" id="editMap" aria-pressed="false">Move buildings</button>
           <button type="button" class="btn" id="resetMap">Reset map</button>
@@ -230,7 +238,7 @@ svg#map.t-roster { cursor: crosshair; }
   <aside>
     <section class="card" aria-labelledby="rosH">
       <div class="cardhead"><h2 id="rosH">Players</h2><button type="button" class="btn" id="rosterEdit" aria-pressed="false">Edit players</button></div>
-      <p class="hint" id="rosterHint">Tap a player, then tap the map to place them. ⭐ = rally leader, 💰 = loot gatherer.</p>
+      <p class="hint" id="rosterHint" aria-live="polite">Tap a player to move them to another team, change their role, or place them on the map.</p>
       <div id="roster"></div>
     </section>
 
@@ -276,10 +284,11 @@ svg#map.t-roster { cursor: crosshair; }
 
 <script>
 (function () {
-  const COLORS = { A: '#5ab4ff', B: '#c792ff', C: '#3ddc97', E: '#ff5a5f', O: '#f08a3c', Y: '#ffd23f', W: '#e8eef5' };
+  const TEAM_IDS = ['A', 'B', 'C', 'D'];
+  const COLORS = { A: '#5ab4ff', B: '#c792ff', C: '#3ddc97', D: '#ff85c0', E: '#ff5a5f', O: '#f08a3c', Y: '#ffd23f', W: '#e8eef5' };
   const SIZES = { S: 0.55, M: 1, L: 1.6, XL: 2.3 };
   const SIZE_NAMES = { S: 'Thin', M: 'Normal', L: 'Thick', XL: 'Huge' };
-  const COLOR_NAMES = { A: 'Team A', B: 'Team B', C: 'Team C', E: 'Enemy', O: 'Orange', Y: 'Yellow', W: 'White' };
+  const COLOR_NAMES = { A: 'Team A', B: 'Team B', C: 'Team C', D: 'Team D', E: 'Enemy', O: 'Orange', Y: 'Yellow', W: 'White' };
   const FOX = '#f08a3c', ENEMY = '#ff5a5f';
   const KINDS = [
     { k: 'team', label: 'Team', glyph: '●' },
@@ -316,15 +325,17 @@ svg#map.t-roster { cursor: crosshair; }
   function parseRoster(text) {
     const teams = [];
     String(text || '').split(/\n+/).forEach((line) => {
-      const m = line.match(/^\s*Team\s*([ABC])\s*[:\-]\s*(.*)$/i);
+      const m = line.match(/^\s*Team\s*([A-Z])\s*[:-]\s*(.*)$/i);
       if (!m) return;
+      const team = m[1].toUpperCase();
+      if (!TEAM_IDS.includes(team)) return;
       const players = m[2].split(',').map((x) => x.trim()).filter(Boolean).map((raw) => {
         let role = 'member', name = raw;
         if (name.startsWith('⭐')) { role = 'rally'; name = name.slice(1).trim(); }
         else if (name.startsWith('💰')) { role = 'loot'; name = name.slice(2).trim(); }
         return { name: name.replace(/^[\uFE0F\s]+/, ''), role };
       }).map((p) => p).filter((p) => p.name);
-      teams.push({ team: m[1].toUpperCase(), players });
+      teams.push({ team, players });
     });
     return teams;
   }
@@ -359,7 +370,7 @@ svg#map.t-roster { cursor: crosshair; }
   // each legion has its own plan, kept under its own key
   let legion = 1;
   try { legion = localStorage.getItem(KEY + '-legion') === '2' ? 2 : 1; } catch (e) { /* storage unavailable */ }
-  function emptyPlan() { return { nextId: 1, territory: 'S', positions: {}, owners: {}, items: [], notes: {}, roster: 'Team A:\nTeam B:\nTeam C:' }; }
+  function emptyPlan() { return { nextId: 1, territory: 'S', positions: {}, owners: {}, items: [], notes: {}, roster: TEAM_IDS.map((team) => `Team ${team}:`).join('\n') }; }
   function freshPlan() { return legion === 1 ? examplePlan() : emptyPlan(); }
   /* A plan code can come from another member, so every plan is cleaned on load and on import: numbers are real
      numbers, names and ids are plain tokens, free text stays text (it is escaped when drawn). Nothing from a
@@ -425,14 +436,18 @@ svg#map.t-roster { cursor: crosshair; }
   function pathPreview(cur) {
     if (!pathDraft) { $('#preview').innerHTML = ''; return; }
     const pts = cur ? pathDraft.points.concat([[cur.x, cur.y]]) : pathDraft.points;
-    $('#preview').innerHTML = (pts.length > 1 ? itemSvg({ id: 0, type: 'path', style: pathDraft.style, color, size, points: pts }, false) : '') +
+    $('#preview').innerHTML = (pts.length > 1 ? itemSvg({ id: 0, type: 'path', style: pathDraft.style, curved: pathDraft.curved, curveMode: pathDraft.curveMode, color, size, points: pts }, false) : '') +
       pathDraft.points.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#ffffff" stroke="#0a131d" stroke-width="2"/>`).join('');
   }
   function finishPath() {
     const d = pathDraft; pathDraft = null; $('#preview').innerHTML = '';
     if (!d || d.points.length < 2) return;
     snapshot(); const id = newId();
-    state.items.push({ id, phase, type: 'path', style: d.style, color, size, points: d.points });
+    if (d.curved && d.points.length === 2) {
+      const [a, b] = d.points; d.points.splice(1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+    }
+    state.items.push({ id, phase, type: 'path', style: d.style, curved: d.curved, curveMode: d.curveMode, color, size, points: d.points });
+    if (d.curved) tool = 'select';
     clearSel(); selected = id; save(); render();
   }
 
@@ -481,6 +496,7 @@ svg#map.t-roster { cursor: crosshair; }
     d += `<pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#21364d" stroke-width="1"/></pattern>`;
     d += `<radialGradient id="arena" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#1b2f45"/><stop offset=".75" stop-color="#14263a"/><stop offset="1" stop-color="#0f1d2d"/></radialGradient>`;
     d += `<clipPath id="arenaClip"><ellipse cx="500" cy="403" rx="462" ry="372"/></clipPath>`;
+    d += '<filter id="pencil-texture" x="-25%" y="-35%" width="150%" height="170%"><feTurbulence type="fractalNoise" baseFrequency=".06 .5" numOctaves="2" seed="8" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>';
     $('#defs').innerHTML = d;
   }
   function rim() {
@@ -557,6 +573,58 @@ svg#map.t-roster { cursor: crosshair; }
     const fs = ((15 + (SIZES[it.size] || 1) * 2) * 0.9 * 0.85).toFixed(1);
     return `<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${a.toFixed(1)})" y="${-(w / 2 + 8)}" text-anchor="middle" fill="${c}" font-family="Barlow, sans-serif" font-weight="700" font-size="${fs}" paint-order="stroke" stroke="#0a131d" stroke-width="5" stroke-linejoin="round">${esc(it.label)}</text>`;
   }
+  // Old waypoint curves are displayed with one control without rewriting saved points.
+  function curvePoints(it) {
+    const p = it.points;
+    if (it.curveMode === 'quadratic' && p.length === 3) return p;
+    const a = p[0], b = p[p.length - 1];
+    if (p.length < 3) return [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b];
+    const mid = (p.length - 1) / 2, lo = p[Math.floor(mid)], hi = p[Math.ceil(mid)];
+    return [a, [lo[0] + hi[0] - (a[0] + b[0]) / 2, lo[1] + hi[1] - (a[1] + b[1]) / 2], b];
+  }
+  function pathData(points, curved) {
+    if (!points.length) return '';
+    if (curved && points.length === 3) return 'M' + points[0].join(' ') + ' Q' + points[1].join(' ') + ' ' + points[2].join(' ');
+    return points.map((p, i) => (i ? 'L' : 'M') + p.join(' ')).join(' ');
+  }
+  function endAngle(points) {
+    const b = points[points.length - 1];
+    for (let i = points.length - 2; i >= 0; i--) {
+      const a = points[i];
+      if (a[0] !== b[0] || a[1] !== b[1]) return Math.atan2(b[1] - a[1], b[0] - a[0]);
+    }
+    return 0;
+  }
+  function pathDash(it, width) { return it.style === 'dotted' ? ` stroke-dasharray="0.01 ${(width * 2.2).toFixed(1)}"` : ''; }
+  function curveLabel(points, it) {
+    const [a, control, b] = points;
+    const x = (a[0] + 2 * control[0] + b[0]) / 4, y = (a[1] + 2 * control[1] + b[1]) / 4;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    return { x1: x - dx / 2, y1: y - dy / 2, x2: x + dx / 2, y2: y + dy / 2, size: it.size, label: it.label };
+  }
+  function sketchArrow(path, color, width, dash, end, angle) {
+    const [x, y] = end, length = width * 3.6;
+    const bx = x - Math.cos(angle) * length, by = y - Math.sin(angle) * length;
+    const px = Math.sin(angle) * length * .46, py = -Math.cos(angle) * length * .46;
+    const head = `M${bx + px} ${by + py} L${x} ${y} L${bx - px} ${by - py} Z`;
+    // Texture affects only the ink; the selectable geometry remains an exact curve.
+    return `<g class="arrow-art" filter="url(#pencil-texture)" pointer-events="none">
+      <path d="${path}" fill="none" stroke="#0a131d" stroke-width="${width + 2}" stroke-linecap="round" stroke-linejoin="round"${dash}/>
+      <path class="arrow-ink" d="${path}" fill="none" stroke="${color}" stroke-width="${width * .7}" stroke-linecap="round" stroke-linejoin="round"${dash}/>
+      <path d="${path}" transform="translate(1.5,-1.2)" fill="none" stroke="${color}" opacity=".65" stroke-width="${Math.max(.8, width * .3)}" stroke-linecap="round" stroke-linejoin="round"${dash}/>
+      <path d="${head}" fill="${color}" fill-opacity=".16" stroke="#0a131d" stroke-width="5" stroke-linejoin="round"/>
+      <path d="${head}" fill="none" stroke="${color}" stroke-width="1.65" stroke-linejoin="round"/>
+      <path d="${head}" transform="translate(1.5,-1.2)" fill="none" stroke="${color}" opacity=".65" stroke-width=".8" stroke-linejoin="round"/>
+    </g>`;
+  }
+  function pathHandles(points, curved, color) {
+    const guides = curved ? `<path d="M${points[0].join(' ')} L${points[1].join(' ')} L${points[2].join(' ')}" fill="none" stroke="#d8e6ed" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 7" pointer-events="none"/>` : '';
+    return guides + points.map((q, i) => `<g data-handle="${i + 1}"${curved && i === 1 ? ' data-curve-control="true" aria-label="Curve control point"' : ''} style="cursor:grab">
+      <circle cx="${q[0]}" cy="${q[1]}" r="22" fill="transparent"/>
+      ${curved && i === 1 ? `<path d="M${q[0]} ${q[1] - 11} l11 11 -11 11 -11 -11 Z" fill="#ffd35d" stroke="#fff2c4" stroke-width="2.5"/>` : `<circle cx="${q[0]}" cy="${q[1]}" r="8" fill="#ffffff" stroke="#0a131d" stroke-width="3"/><circle cx="${q[0]}" cy="${q[1]}" r="3" fill="${color}"/>`}
+    </g>`).join('');
+  }
+
   function itemSvg(it, interactive) {
     const c = COLORS[it.color] || COLORS.W;
     const sel = interactive && (selected === it.id || multi.has(it.id));
@@ -568,8 +636,7 @@ svg#map.t-roster { cursor: crosshair; }
       return `<g${idAttr}>
         <line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="transparent" stroke-width="${hit}" stroke-linecap="round"/>
         ${sel ? `<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="#ffffff" stroke-opacity=".35" stroke-width="${w + 10}" stroke-linecap="round"/>` : ''}
-        <line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="#0a131d" stroke-width="${w + 3}" stroke-linecap="round"${dash}/>
-        <line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${dash} marker-end="url(#ah-${it.color})"/>
+        ${sketchArrow(`M${it.x1} ${it.y1} L${it.x2} ${it.y2}`, c, w, dash, [it.x2, it.y2], Math.atan2(it.y2 - it.y1, it.x2 - it.x1))}
         ${it.label ? arrowLabel(it, c, w) : ''}
         ${sel && selected === it.id && !multi.size ? [1, 2].map((h) => { const hx = h === 1 ? it.x1 : it.x2, hy = h === 1 ? it.y1 : it.y2;
           return `<g data-handle="${h}" style="cursor:grab"><circle cx="${hx}" cy="${hy}" r="20" fill="transparent"/><circle cx="${hx}" cy="${hy}" r="9" fill="#ffffff" stroke="#0a131d" stroke-width="3"/><circle cx="${hx}" cy="${hy}" r="3.5" fill="${c}"/></g>`; }).join('') : ''}
@@ -577,17 +644,17 @@ svg#map.t-roster { cursor: crosshair; }
     }
     if (it.type === 'path') {
       const w = 6 * (SIZES[it.size] || 1);
-      const pts = it.points.map((q) => q[0] + ',' + q[1]).join(' ');
+      const points = it.curved ? curvePoints(it) : it.points;
+      const path = pathData(points, it.curved);
       // the label sits on the longest segment, parallel to it
       let seg = null, sl = -1;
       for (let i = 1; i < it.points.length; i++) { const a = it.points[i - 1], b = it.points[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > sl) { sl = l; seg = { x1: a[0], y1: a[1], x2: b[0], y2: b[1], size: it.size, label: it.label }; } }
       return `<g${idAttr}>
-        <polyline points="${pts}" fill="none" stroke="transparent" stroke-width="${Math.max(28, w + 20)}" stroke-linecap="round" stroke-linejoin="round"/>
-        ${sel ? `<polyline points="${pts}" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="${w + 10}" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-        <polyline points="${pts}" fill="none" stroke="#0a131d" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round"${it.style === 'dotted' ? ` stroke-dasharray="0.01 ${(w * 2.2).toFixed(1)}"` : ''}/>
-        <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${it.style === 'dotted' ? ` stroke-dasharray="0.01 ${(w * 2.2).toFixed(1)}"` : ''} marker-end="url(#ah-${it.color})"/>
-        ${it.label && seg ? arrowLabel(seg, c, w) : ''}
-        ${sel && selected === it.id && !multi.size ? it.points.map((q, i) => `<g data-handle="${i + 1}" style="cursor:grab"><circle cx="${q[0]}" cy="${q[1]}" r="18" fill="transparent"/><circle cx="${q[0]}" cy="${q[1]}" r="${i === it.points.length - 1 || i === 0 ? 9 : 7}" fill="#ffffff" stroke="#0a131d" stroke-width="3"/><circle cx="${q[0]}" cy="${q[1]}" r="3" fill="${c}"/></g>`).join('') : ''}
+        <path d="${path}" fill="none" stroke="transparent" stroke-width="${Math.max(28, w + 20)}" stroke-linecap="round" stroke-linejoin="round"/>
+        ${sel ? `<path d="${path}" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="${w + 10}" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${sketchArrow(path, c, w, pathDash(it, w), points[points.length - 1], endAngle(points))}
+        ${it.label && seg ? arrowLabel(it.curved ? curveLabel(points, it) : seg, c, w) : ''}
+        ${sel && selected === it.id && !multi.size ? pathHandles(points, it.curved, c) : ''}
       </g>`;
     }
     if (it.type === 'pen') {
@@ -601,10 +668,10 @@ svg#map.t-roster { cursor: crosshair; }
     }
     if (it.type === 'marker') {
       const k = KINDS.find((x) => x.k === it.kind) || KINDS[0];
-      const glyph = it.kind === 'team' ? (['A', 'B', 'C'].includes(it.color) ? it.color : it.color === 'E' ? '!' : '•') : k.glyph;
+      const glyph = it.kind === 'team' ? (TEAM_IDS.includes(it.color) ? it.color : it.color === 'E' ? '!' : '•') : k.glyph;
       const fs = it.kind === 'team' ? 22 : 20;
       const fill = it.kind === 'team' ? '#06121c' : '#ffffff';
-      const sc = it.kind === 'rally' ? 0.7 : 0.5; // rally leaders at 70%, other players at half size
+      const sc = it.kind === 'rally' ? 0.56 : (it.kind === 'team' || it.kind === 'loot') ? 0.4 : 0.5;
       return `<g${idAttr} transform="translate(${it.x},${it.y}) scale(${sc})">
         ${sel ? `<circle r="31" fill="none" stroke="#7fd3f5" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
         <circle r="22" fill="${it.kind === 'team' ? c : '#0d1824'}" stroke="${c}" stroke-width="4"/>
@@ -624,10 +691,21 @@ svg#map.t-roster { cursor: crosshair; }
   }
 
   // players are always drawn last, so they sit above arrows, lines and text
-  function onTop(list) { return list.filter((i) => i.type !== 'marker').concat(list.filter((i) => i.type === 'marker')); }
+  function itemLayer(item) {
+    if (Number.isFinite(item.layer)) return item.layer;
+    return item.type === 'marker' ? 1 : 0;
+  }
+
+  function phaseItems(ph) {
+    return state.items.filter((item) => item.phase === ph).sort((a, b) => itemLayer(a) - itemLayer(b));
+  }
+
   function renderItems() {
-    $('#items').innerHTML = onTop(state.items.filter((i) => i.phase === phase)).map((i) => itemSvg(i, true)).join('');
-    $('#ghost').innerHTML = showGhost && phase > 1 ? onTop(state.items.filter((i) => i.phase === phase - 1)).map((i) => itemSvg(i, false)).join('') : '';
+    $('#items').innerHTML = phaseItems(phase).map((i) => itemSvg(i, true)).join('');
+    $('#ghost').innerHTML = showGhost && phase > 1 ? phaseItems(phase - 1).map((i) => itemSvg(i, false)).join('') : '';
+    const hasSelection = selIds().length > 0;
+    $('#bringToFront').disabled = !hasSelection;
+    $('#sendToBack').disabled = !hasSelection;
   }
 
   function renderScore() {
@@ -742,11 +820,33 @@ svg#map.t-roster { cursor: crosshair; }
   let rosterEdit = false; const drafts = {};
   function teamsFull() {
     const parsed = parseRoster(state.roster);
-    return ['A', 'B', 'C'].map((t) => parsed.find((x) => x.team === t) || { team: t, players: [] });
+    return TEAM_IDS.map((t) => parsed.find((x) => x.team === t) || { team: t, players: [] });
   }
   function saveTeams(teams) {
     state.roster = teams.map((t) => 'Team ' + t.team + ': ' + t.players.map((pl) => (pl.role === 'rally' ? '⭐' : pl.role === 'loot' ? '💰' : '') + pl.name).join(', ') + ',').join('\n');
     save();
+  }
+  const PLAYER_MARKERS = { member: 'team', rally: 'rally', loot: 'loot' };
+  const PLAYER_CLICK_ACTIONS = ['move', 'rally', 'loot', 'member'];
+  function rosterPlayer(teams, team, name) {
+    return teams.find((t) => t.team === team)?.players.find((p) => p.name === name);
+  }
+  function updatePlayerMarkers(team, name, changes) {
+    for (const item of state.items) {
+      if (item.type === 'marker' && item.color === team && item.label === name && ['team', 'rally', 'loot'].includes(item.kind)) {
+        Object.assign(item, changes);
+      }
+    }
+  }
+  function changePlayerRole(team, name, role) {
+    const teams = teamsFull();
+    const player = rosterPlayer(teams, team, name);
+    if (!player || player.role === role) return;
+
+    snapshot();
+    player.role = role;
+    updatePlayerMarkers(team, name, { kind: PLAYER_MARKERS[role] });
+    saveTeams(teams);
   }
   function renderRoster() {
     const teams = teamsFull();
@@ -757,10 +857,16 @@ svg#map.t-roster { cursor: crosshair; }
         <h3 style="color:${COLORS[t.team]}"><i style="background:${COLORS[t.team]}"></i>Team ${t.team}</h3>
         <div class="chips">${t.players.map((pl) => {
           const g = pl.role === 'rally' ? '⭐' : pl.role === 'loot' ? '💰' : '';
-          const on = pending && pending.name === pl.name && pending.team === t.team;
+          const on = pending?.name === pl.name && pending.team === t.team;
           const chip = `<button type="button" class="chip ${pl.role === 'rally' ? 'rally' : ''} ${placed.has(pl.name) && !rosterEdit ? 'placed' : ''}" data-player="${esc(pl.name)}" data-team="${t.team}" data-role="${pl.role}" aria-pressed="${on}">${g}${esc(pl.name)}</button>`;
-          return rosterEdit ? `<span class="chipwrap">${chip}<button type="button" class="chipx" data-remove="${esc(pl.name)}" data-team="${t.team}" aria-label="Remove ${esc(pl.name)}">×</button></span>` : chip;
+          if (rosterEdit) return `<span class="chipwrap">${chip}<button type="button" class="chipx" data-remove="${esc(pl.name)}" data-team="${t.team}" aria-label="Remove ${esc(pl.name)}">×</button></span>`;
+          return chip;
         }).join('') || '<span class="hint">No players yet</span>'}</div>
+        ${pending?.team === t.team && pending.step === 0 ? `
+          <select class="player-team" data-player-team aria-label="Move ${esc(pending.name)} to another team">
+            <option value="">Move to team</option>
+            ${TEAM_IDS.filter((team) => team !== t.team).map((team) => `<option value="${team}">Team ${team}</option>`).join('')}
+          </select>` : ''}
         <form class="addrow" data-addteam="${t.team}">
           <input type="text" data-addname="${t.team}" placeholder="Add player" aria-label="Add a player to Team ${t.team}" maxlength="30" autocomplete="off" value="${esc(drafts[t.team] || '')}">
           <select data-addrole="${t.team}" aria-label="Role"><option value="member">Player</option><option value="rally">⭐ Rally</option><option value="loot">💰 Loot</option></select>
@@ -770,11 +876,39 @@ svg#map.t-roster { cursor: crosshair; }
     if (active) { const el = document.querySelector('[data-addname="' + active + '"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
     $('#rosterEdit').setAttribute('aria-pressed', String(rosterEdit));
     $('#rosterEdit').textContent = rosterEdit ? 'Done' : 'Edit players';
-    $('#rosterHint').textContent = pending ? 'Tap the map to place ' + pending.name + '. Press Esc to cancel.'
+    $('#rosterHint').textContent = pending ? 'Tap the map to place ' + pending.name + '. ' + [
+      'Tap their name again to make them Lead.',
+      'Tap their name again to make them Gatherer.',
+      'Tap their name again to make them a regular player.',
+      'Tap their name again to reopen the team menu.'
+    ][pending.step]
       : rosterEdit ? 'Tap a player to switch between player, ⭐ rally leader and 💰 loot gatherer. Tap × to remove them.'
-      : 'Tap a player, then tap the map to place them. ⭐ = rally leader, 💰 = loot gatherer.';
+      : 'Tap a player to move them to another team, change their role, or place them on the map.';
   }
   document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.addname) drafts[e.target.dataset.addname] = e.target.value; });
+  $('#roster').addEventListener('change', (e) => {
+    if (!pending || !e.target.matches('[data-player-team]')) return;
+    const { name, team } = pending;
+    const teams = teamsFull();
+    const from = teams.find((t) => t.team === team);
+    const to = teams.find((t) => t.team === e.target.value);
+    const player = from?.players.find((pl) => pl.name === name);
+    if (!player || !to || to === from) return;
+    if (to.players.some((pl) => pl.name === name)) {
+      e.target.value = '';
+      toast(name + ' is already in Team ' + to.team);
+      return;
+    }
+    snapshot();
+    from.players.splice(from.players.indexOf(player), 1);
+    to.players.push(player);
+    updatePlayerMarkers(team, name, { color: to.team });
+    pending.team = to.team;
+    saveTeams(teams);
+    render();
+    $(`#roster [data-player="${CSS.escape(name)}"][data-team="${to.team}"]`)?.focus();
+    toast(name + ' moved to Team ' + to.team);
+  });
   document.addEventListener('submit', (e) => {
     const f = e.target.closest('[data-addteam]'); if (!f) return;
     e.preventDefault();
@@ -821,14 +955,22 @@ svg#map.t-roster { cursor: crosshair; }
       snapshot(); tm.players = tm.players.filter((pl) => pl.name !== t.dataset.remove); saveTeams(teams); render(); return;
     }
     if (t.id === 'rosterEdit') { rosterEdit = !rosterEdit; pending = null; if (tool === 'roster') tool = 'select'; render(); return; }
-    if (t.dataset.player && rosterEdit) {
-      const teams = teamsFull(); const pl = teams.find((x) => x.team === t.dataset.team).players.find((x) => x.name === t.dataset.player);
-      snapshot(); pl.role = pl.role === 'member' ? 'rally' : pl.role === 'rally' ? 'loot' : 'member'; saveTeams(teams); render(); return;
-    }
     if (t.dataset.player) {
-      const same = pending && pending.name === t.dataset.player && pending.team === t.dataset.team;
-      pending = same ? null : { name: t.dataset.player, team: t.dataset.team, role: t.dataset.role };
-      tool = pending ? 'roster' : 'select'; clearSel(); render(); return;
+      const { player: name, team, role } = t.dataset;
+      if (rosterEdit) {
+        const nextRole = role === 'member' ? 'rally' : role === 'rally' ? 'loot' : 'member';
+        changePlayerRole(team, name, nextRole);
+      } else {
+        const same = pending?.name === name && pending.team === team;
+        const step = same ? (pending.step + 1) % PLAYER_CLICK_ACTIONS.length : 0;
+        pending = { name, team, step };
+        tool = 'roster';
+        clearSel();
+        if (step > 0) changePlayerRole(team, name, PLAYER_CLICK_ACTIONS[step]);
+      }
+      render();
+      $(`#roster [data-player="${CSS.escape(name)}"][data-team="${team}"]`)?.focus({ preventScroll: true });
+      return;
     }
     if (t.dataset.legion) { switchLegion(+t.dataset.legion); return; }
     if (t.dataset.phase) { phase = +t.dataset.phase; clearSel(); render(); }
@@ -861,6 +1003,8 @@ svg#map.t-roster { cursor: crosshair; }
   });
   $('#undo').onclick = undo;
   $('#del').onclick = deleteSelected;
+  $('#bringToFront').onclick = () => moveSelectionToLayerEdge(true);
+  $('#sendToBack').onclick = () => moveSelectionToLayerEdge(false);
   let clearArmed = false;
   $('#clearPhase').onclick = () => {
     const msg = $('#clearConfirm');
@@ -892,19 +1036,37 @@ svg#map.t-roster { cursor: crosshair; }
       const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
       if (!Array.isArray(data.items)) throw new Error('bad');
       snapshot(); state = normalize(data);
-      state.roster = state.roster || DEFAULT_ROSTER; clearSel(); selectedB = null; save(); buildBg(); render(); toast('Plan loaded');
+      state.roster = state.roster || DEFAULT_ROSTER; clearSel(); selectedB = null;
+      if (pending) { pending = null; tool = 'select'; }
+      save(); buildBg(); render(); toast('Plan loaded');
     } catch (e) { toast('That code could not be read. Copy it again in full.'); }
   };
 
   function undo() {
     const prev = undoStack.pop();
     if (!prev) { toast('Nothing to undo'); return; }
-    state = JSON.parse(prev); clearSel(); save(); buildBg(); render();
+    state = JSON.parse(prev);
+    if (pending) { pending = null; tool = 'select'; }
+    clearSel(); save(); buildBg(); render();
   }
   function deleteSelected() {
     const ids = selIds();
     if (!ids.length) { toast('Select a drawing first'); return; }
     snapshot(); state.items = state.items.filter((i) => !ids.includes(i.id)); clearSel(); save(); render();
+  }
+  function moveSelectionToLayerEdge(front) {
+    const ids = new Set(selIds());
+    const items = phaseItems(phase);
+    const picked = items.filter((item) => ids.has(item.id));
+    if (!picked.length) return;
+    const edge = front ? items.slice(-picked.length) : items.slice(0, picked.length);
+    if (edge.every((item) => ids.has(item.id))) return;
+
+    snapshot();
+    const firstLayer = front ? itemLayer(items.at(-1)) + 1 : itemLayer(items[0]) - picked.length;
+    picked.forEach((item, index) => { item.layer = firstLayer + index; });
+    save();
+    renderItems();
   }
   function copySel() {
     const ids = selIds();
@@ -931,7 +1093,7 @@ svg#map.t-roster { cursor: crosshair; }
     if (e.target.matches('input, textarea, select')) return;
     if (pathDraft && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); if (e.key === 'Enter') finishPath(); else { pathDraft = null; pathPreview(); } return; }
     if (e.key === 'Escape' && pending) { pending = null; tool = 'select'; render(); return; }
-    const map0 = { v: 1, a: 1, r: 1, l: 1, d: 1, p: 1, t: 1, e: 1 };
+    const map0 = { v: 1, a: 1, r: 1, l: 1, d: 1, c: 1, p: 1, t: 1, e: 1 };
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { if (selIds().length) { e.preventDefault(); deleteSelected(); } return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); copySel(); return; }
@@ -940,7 +1102,7 @@ svg#map.t-roster { cursor: crosshair; }
     if (e.key === 'Escape' && selIds().length) { clearSel(); render(); return; }
     if (pending) return;
     if (pathDraft && map0[e.key.toLowerCase()]) finishPath();
-    const map = { v: 'select', a: 'attack', r: 'route', l: 'path', d: 'dpath', p: 'pen', t: 'text', e: 'eraser' };
+    const map = { v: 'select', a: 'attack', r: 'route', l: 'path', d: 'dpath', c: 'cpath', p: 'pen', t: 'text', e: 'eraser' };
     const k = e.key.toLowerCase();
     if (map[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { tool = map[k]; render(); }
     if (['1', '2', '3'].includes(e.key)) { phase = +e.key; clearSel(); render(); }
@@ -986,7 +1148,7 @@ svg#map.t-roster { cursor: crosshair; }
       const items = state.items.filter((i) => i.phase === ph);
       const markers = items.filter((i) => i.type === 'marker');
       const pos = [];
-      ['A', 'B', 'C'].forEach((team) => {
+      TEAM_IDS.forEach((team) => {
         const ms = markers.filter((m) => m.color === team && m.kind !== 'foe');
         if (!ms.length) return;
         const rallies = ms.filter((m) => m.kind === 'rally');
@@ -1024,7 +1186,7 @@ svg#map.t-roster { cursor: crosshair; }
     return lines.join('\n');
   }
   function phaseSvg(ph) {
-    const items = onTop(state.items.filter((i) => i.phase === ph)).map((i) => itemSvg(i, false)).join('');
+    const items = phaseItems(ph).map((i) => itemSvg(i, false)).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 738" width="1600" height="1181"><defs>${$('#defs').innerHTML}</defs>${$('#bg').innerHTML}${buildingsSvg(ph, false)}${noteSvg(ph, false)}${items}</svg>`;
   }
   function svgToImage(markup) {
@@ -1184,10 +1346,16 @@ svg#map.t-roster { cursor: crosshair; }
     }
 
     if (tool === 'roster' && pending) {
-      snapshot(); const id = newId();
-      const k = pending.role === 'rally' ? 'rally' : pending.role === 'loot' ? 'loot' : 'team';
-      state.items.push({ id, phase, type: 'marker', kind: k, color: pending.team, x: p.x, y: p.y, label: pending.name });
-      clearSel(); selected = id; pending = null; tool = 'select'; save(); render(); return;
+      const { name, team } = pending;
+      const player = rosterPlayer(teamsFull(), team, name);
+      pending = null; tool = 'select';
+      if (player) {
+        snapshot();
+        const id = newId();
+        state.items.push({ id, phase, type: 'marker', kind: PLAYER_MARKERS[player.role], color: team, x: p.x, y: p.y, label: name });
+        clearSel(); selected = id; save();
+      }
+      render(); return;
     }
     if (tool === 'eraser') {
       if (itemEl) { snapshot(); state.items = state.items.filter((i) => i.id !== +itemEl.dataset.id); save(); render(); }
@@ -1210,12 +1378,13 @@ svg#map.t-roster { cursor: crosshair; }
       return;
     }
     if (tool === 'attack' || tool === 'route') { drag = { mode: 'arrow', x1: p.x, y1: p.y, x2: p.x, y2: p.y }; return; }
-    if (tool === 'path' || tool === 'dpath') {
-      if (!pathDraft) { pathDraft = { points: [[p.x, p.y]], style: tool === 'dpath' ? 'dotted' : 'solid' }; clearSel(); renderItems(); toast('Tap to add points. Tap the last point again or press Enter to finish.'); }
+    if (tool === 'path' || tool === 'dpath' || tool === 'cpath') {
+      if (!pathDraft) { pathDraft = { points: [[p.x, p.y]], style: tool === 'path' ? 'solid' : 'dotted', curved: tool === 'cpath', curveMode: tool === 'cpath' ? 'quadratic' : undefined }; clearSel(); renderItems(); toast(tool === 'cpath' ? 'Tap the yellow control point position, then the end. Three taps finish the curve.' : 'Tap to add points. Tap the last point again or press Enter to finish.'); }
       else {
         const last = pathDraft.points[pathDraft.points.length - 1];
         if (Math.hypot(p.x - last[0], p.y - last[1]) < 12) { finishPath(); return; }
         pathDraft.points.push([p.x, p.y]);
+        if (pathDraft.curved && pathDraft.points.length === 3) { finishPath(); return; }
       }
       pathPreview(); return;
     }
@@ -1235,7 +1404,7 @@ svg#map.t-roster { cursor: crosshair; }
   });
 
   svg.addEventListener('pointermove', (e) => {
-    if ((tool === 'path' || tool === 'dpath') && pathDraft && !drag) { pathPreview(pt(e)); return; }
+    if ((tool === 'path' || tool === 'dpath' || tool === 'cpath') && pathDraft && !drag) { pathPreview(pt(e)); return; }
     if (!drag) return;
     if (drag.mode === 'pan') { const k = view.w / svg.getBoundingClientRect().width; setView(drag.vx - (e.clientX - drag.cx) * k, drag.vy - (e.clientY - drag.cy) * k, view.w); return; }
     const p = pt(e);
@@ -1256,7 +1425,14 @@ svg#map.t-roster { cursor: crosshair; }
     }
     if (drag.mode === 'handle') {
       const it = state.items.find((i) => i.id === selected); if (!it) return;
-      if (it.type === 'path') it.points[drag.end - 1] = [p.x, p.y];
+      if (it.type === 'path') {
+        if (it.curved && it.curveMode !== 'quadratic') {
+          // Keep the original drawing in shared/saved plans when an old curve is edited.
+          it.originalCurvePoints = it.points.map((q) => q.slice());
+          it.points = curvePoints(it); it.curveMode = 'quadratic';
+        }
+        it.points[drag.end - 1] = [p.x, p.y];
+      }
       else if (drag.end === 1) { it.x1 = p.x; it.y1 = p.y; } else { it.x2 = p.x; it.y2 = p.y; }
       drag.moved = true; renderItems(); return;
     }

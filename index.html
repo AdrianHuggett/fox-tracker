@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@700&display=swap">
 <link rel="stylesheet" href="style.css?v=20261206-backpack-reset">
-<link rel="stylesheet" href="buildings.css?v=20261003-compact-recap">
+<link rel="stylesheet" href="buildings.css?v=20261127-building-time">
 <link rel="stylesheet" href="charms.css?v=20261003-views">
 <link rel="stylesheet" href="navigation.css?v=20261114-mobile-layout"><link rel="stylesheet" href="chief-gear.css?v=20261114-mobile-layout"><link rel="stylesheet" href="chief-gear-icons.css?v=20261107-gear-badges"><link rel="stylesheet" href="war-academy.css?v=20261003-war"><link rel="stylesheet" href="experts.css?v=20261006-experts"><link rel="stylesheet" href="hero-gear.css?v=20261114-mobile-layout"><link rel="stylesheet" href="pets.css?v=20261114-mobile-layout"><link rel="stylesheet" href="widgets.css?v=20261015-widgets"><link rel="stylesheet" href="fox-news.css?v=20261016-fold-all"></head>
 <body>
@@ -46,6 +46,7 @@ var CONFIG = {
    <button role="tab" aria-selected="false" data-p="matrix">Pack contents</button>
    <button role="tab" aria-selected="false" data-p="ref">Reference</button>
    <button role="tab" aria-selected="false" data-p="events">Event guide</button>
+   <button role="tab" aria-selected="false" data-p="svs-prep">SvS Prep Guide</button>
 <button role="tab" aria-selected="false" data-p="foxnews">FOX News</button><button role="tab" aria-selected="false" data-p="r4">R4 roles</button><button role="tab" aria-selected="false" data-p="fortress" id="tab-fortress" hidden>Fortress rewards</button><button role="tab" aria-selected="false" data-p="foundry" id="tab-foundry" hidden>Foundry planner</button><button role="tab" aria-selected="false" data-p="canyon" id="tab-canyon" hidden>Canyon planner</button><button role="tab" aria-selected="false" data-p="layout">Layout planner</button>
    <!-- revealed only for an account the database marks as admin; the list itself
         is protected by a row-level policy, not by this attribute -->
@@ -274,6 +275,7 @@ var CONFIG = {
  <p id="fox-news-status" role="status" aria-live="polite"></p><div id="fox-news-list"></div>
 </section>
 <section class="panel" id="p-events" aria-label="Whiteout Survival event guide"></section>
+<section class="panel" id="p-svs-prep" aria-label="SvS Prep Guide"></section>
 <section class="panel" id="p-fortress"></section>
 <section class="panel" id="p-private-profile"></section>
 <section class="panel" id="p-foundry" aria-label="Foundry Battle planner"></section>
@@ -368,8 +370,8 @@ var CONFIG = {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="buildings-data.js?v=20261003-buildings"></script>
-<script src="buildings.js?v=20261016-building-stages"></script>
+<script src="buildings-data.js?v=20261127-building-time"></script>
+<script src="buildings.js?v=20261130-building-targets"></script>
 <script src="charms-data.js?v=20261003-charms"></script>
 <script src="charms.js?v=20261003-views"></script>
 <script src="private-preview.js?v=20261115-profile-questionnaire"></script>
