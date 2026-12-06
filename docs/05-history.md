@@ -4,6 +4,7 @@ Newest first. The commit hashes are on `main`.
 
 ## 7 Dec 2026
 
+- Things to buy: "Best item" filter (Adrian's request). A select in the toolbar lists every item that is currently among the three best items of at least one pack (Adrian: "plutôt des 3 meilleurs items"), with the pack count; choosing one shows only the packs that have it in their top three (`calcPack` returns `top`, rows carry `data-top`; the 2nd and 3rd show under Best item as "Then …", `bestFilter` in `applyFilters`, folding ignored like a search). The list is rebuilt on each render because the best item depends on the member's targets; a choice that no longer applies goes back to "Any best item".
 - Things to buy: "Reset all" button (Adrian's request). Two taps (shared `armed` helper with the Backpack reset). Sets every `user_packs.freq` of the member to 0 and records a snapshot; the free-income measure only counts pack deliveries on rises, so the drop does not inflate it. The Backpack is not touched.
 
 ## 6 Dec 2026

@@ -220,8 +220,8 @@ function calcItem(it){
 }
 function itemMap(){ var m={}; D.items.forEach(function(i){m[i.name]=i;}); return m; }
 function calcPack(p,byName){
-  if(moonlightPack(p)) return {best:null,iv:0,pv:0,verdict:'Event pack',scoreable:false};
-  var price=Math.max(n(p.price),0.01), best=null, bv=0, c=D.contents[p.id]||{};
+  if(moonlightPack(p)) return {best:null,top:[],iv:0,pv:0,verdict:'Event pack',scoreable:false};
+  var price=Math.max(n(p.price),0.01), best=null, bv=0, c=D.contents[p.id]||{}, cands=[];
   var scoreable=false;
   Object.keys(c).forEach(function(k){
     if(k==='Gems') return;
@@ -229,8 +229,11 @@ function calcPack(p,byName){
     var b=n(D.base[k]); if(!b) return;
     scoreable=true;
     if(calcItem(it).raw<=0) return;
-    var v=n(c[k])*b/price; if(v>bv){ bv=v; best=k; }
+    var v=n(c[k])*b/price; cands.push({k:k,v:v}); if(v>bv){ bv=v; best=k; }
   });
+  /* The three strongest items you are still short of, best first (the Best item filter looks at all three). */
+  var top=cands.filter(function(x){return x.v>0;}).sort(function(a,b){return b.v-a.v;}).slice(0,3).map(function(x){return x.k;});
+  if(best&&top[0]!==best){ top=[best].concat(top.filter(function(k){return k!==best;})).slice(0,3); }
   var pv=n(p.pack_value), iv=bv*100, verdict;
   if(!scoreable){
     if(pv>=150) verdict='Must buy';
@@ -243,7 +246,7 @@ function calcPack(p,byName){
   else if(iv>=120) verdict='Item buy';
   else if(pv>=150) verdict='Worth checking';
   else verdict='Last resort';
-  return {best:best,iv:iv,pv:pv,verdict:verdict,scoreable:scoreable};
+  return {best:best,top:top,iv:iv,pv:pv,verdict:verdict,scoreable:scoreable};
 }
 function budget(){ var t=0; D.packs.forEach(function(p){ t+=n(p.price)*n(uPacks[p.id]); }); return t; }
 
@@ -626,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-07-packs-best-filter',date:'2026-12-07',title:'Things to buy: filter by best item',points:['Choose an item in the Best item list of Things to buy to see only the packs that have it among their three best items for you. The second and third best items now show under the best one.']},
   {id:'2026-12-07-packs-reset',date:'2026-12-07',title:'Things to buy: reset all',points:['A Reset all button in Things to buy sets every bought pack back to 0 (two taps to confirm). Your Backpack is not touched.']},
   {id:'2026-12-06-general-sigils',date:'2026-12-06',title:'Backpack: generic items deduct automatically',points:['The General Expert Sigils and Mythic Hero Shards targets now drop by themselves as you enter each Expert’s own sigils or each hero’s own shards: they only cover what the specific ones do not.']},
   {id:'2026-12-06-backpack-reset',date:'2026-12-06',title:'Backpack: reset to 0',points:['A Reset to 0 button in the Backpack sets every Have, Target and Free / day back to 0 (two taps to confirm). The measured free income is cleared with it; packs you have bought are not touched.']},
@@ -1114,18 +1118,28 @@ function renderPacks(){
              '<span class="mono">'+Math.round(v)+'%</span>'; }
     var k=c.verdict==='Must buy'?'golden':(c.verdict==='Item buy'?'item':(c.verdict==='Worth checking'?'pack':'low'));
     if(n(uPacks[p.id])>0) k+=' buying';
-    out.push('<tr data-pgroup="'+esc(p.sec+'|'+p.grp)+'" data-psection="'+esc(p.sec)+'" data-state="'+k+'" data-q="'+esc((p.name+' '+p.grp).toLowerCase())+'">'+
+    out.push('<tr data-pgroup="'+esc(p.sec+'|'+p.grp)+'" data-psection="'+esc(p.sec)+'" data-state="'+k+'" data-top="'+esc('|'+(c.top||[]).join('|')+'|')+'" data-q="'+esc((p.name+' '+p.grp).toLowerCase())+'">'+
       '<td class="ic">'+esc(p.icon||'·')+'</td>'+
       '<td class="nm">'+esc(p.name)+'<div class="mini">'+
         esc(sortMode==='section'?(p.occurrence||''):((p.grp||'')+(p.occurrence?' · '+p.occurrence:'')))+'</div></td>'+
       '<td class="num" data-label="Price '+esc(CUR.symbol)+'">'+fmt(n(p.price)*CUR.rate,2)+'</td>'+
       '<td data-label="Bought">'+inp(uPacks[p.id]||0,'t2','data-pid="'+p.id+'" aria-label="'+esc(p.name)+' packs bought so far'+'"')+(moonlightPack(p)?'<div class="mini">per event</div>':'')+'</td>'+
-      '<td data-label="Best item for you">'+(c.best?esc(c.best):'<span class="mini">'+(moonlightPack(p)?'Event rewards':(c.scoreable?'—':'contents not priced'))+'</span>')+'</td>'+
+      '<td data-label="Best item for you">'+(c.best?esc(c.best)+((c.top||[]).length>1?'<div class="mini">Then '+c.top.slice(1).map(esc).join(' · ')+'</div>':''):'<span class="mini">'+(moonlightPack(p)?'Event rewards':(c.scoreable?'—':'contents not priced'))+'</span>')+'</td>'+
       '<td class="num" data-label="Pack value">'+vb(c.pv,'var(--ice)')+'</td>'+
       '<td class="num" data-label="Best item">'+vb(c.iv,'var(--ember)')+'</td>'+
       '<td><span class="pill '+VP[c.verdict]+'">'+esc(c.verdict)+'</span></td></tr>');
   });
   $('packs').querySelector('tbody').innerHTML=out.join('');
+  /* Best item filter: one option per item that is among the three best items of at least one pack right now. */
+  var bs=$('packs-best');
+  if(bs){
+    var counts={}; list.forEach(function(o){ (o.c.top||[]).forEach(function(k){ counts[k]=(counts[k]||0)+1; }); });
+    var names=Object.keys(counts).sort();
+    if(bestFilter&&!counts[bestFilter]) bestFilter='';
+    bs.innerHTML='<option value="">Any best item</option>'+names.map(function(nm){
+      return '<option value="'+esc(nm)+'"'+(nm===bestFilter?' selected':'')+'>'+esc(nm)+' ('+counts[nm]+')</option>'; }).join('');
+    bs.classList.toggle('act',!!bestFilter);
+  }
   [].forEach.call(document.querySelectorAll('#packs thead th[data-sort]'),function(th){
     var on=th.getAttribute('data-sort')===sortMode;
     th.setAttribute('aria-sort', on?(sortDir===1?'ascending':'descending'):'none');
@@ -1468,7 +1482,7 @@ function bind(){
 }
 
 /* ---------- filters / tabs ---------- */
-var filters={stock:'all',packs:'all'}, queries={stock:'',packs:'',matrix:'',members:'',r4:''};
+var filters={stock:'all',packs:'all'}, queries={stock:'',packs:'',matrix:'',members:'',r4:''}, bestFilter='';
 function applyFilters(){
   var targetToggle=$('stock-target-toggle');
   if(targetToggle){
@@ -1480,14 +1494,15 @@ function applyFilters(){
     var t=$(id); if(!t) return;
     var f=filters[id]||'all', q=(queries[id]||'').trim().toLowerCase();
     /* A search or a filter reaches across groups, so folding is ignored while one is on. */
-    var searching = !!q || f!=='all';
+    var best = id==='packs' ? bestFilter : '';
+    var searching = !!q || f!=='all' || !!best;
     [].forEach.call(t.querySelectorAll('tbody tr'),function(r){
       if(r.classList.contains('grp')||r.classList.contains('sec')||r.classList.contains('need')){
         var foldedGroup=id==='packs' && sortMode==='section' && r.classList.contains('grp') && !!PACK_FOLD[r.dataset.psection];
         r.classList.toggle('hide', searching || foldedGroup); return; }
       var st=r.dataset.state||'';
       var okF = f==='all' || (id==='stock'&&f==='targeted' ? st!=='none' : st.split(' ').indexOf(f)>=0);
-      var okQ = !q || (r.dataset.q||'').indexOf(q)>=0;
+      var okQ = (!q || (r.dataset.q||'').indexOf(q)>=0) && (!best || (r.dataset.top||'').indexOf('|'+best+'|')>=0);
       var okG = searching || !r.dataset.gn || !FOLD[r.dataset.gn];
       if(id==='packs' && !searching && sortMode==='section' && (PACK_FOLD[r.dataset.psection] || PACK_FOLD[r.dataset.pgroup])) okG=false;
       r.classList.toggle('hide', !(okF&&okQ&&okG));
@@ -1496,6 +1511,8 @@ function applyFilters(){
   var targetEmpty=$('stock-target-empty');
   if(targetEmpty)targetEmpty.hidden=filters.stock!=='targeted'||!!document.querySelector('#stock tbody tr[data-state]:not(.hide)');
 }
+document.addEventListener('change',function(e){
+  if(e.target.id==='packs-best'){ bestFilter=e.target.value; e.target.classList.toggle('act',!!bestFilter); applyFilters(); } });
 document.addEventListener('input',function(e){
   if(e.target.matches&&e.target.matches('input[type=search]')){
     queries[e.target.dataset.for]=e.target.value; applyFilters(); } });

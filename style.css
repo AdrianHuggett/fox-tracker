@@ -140,6 +140,8 @@ nav.tabs button[aria-selected="true"]{color:var(--ice);border-bottom-color:var(-
 .chip:hover{color:var(--ink);border-color:var(--faint)}
 .chip[aria-pressed="true"]{background:var(--ice);border-color:var(--ice);color:#04141C}
 .chip.act{border-style:dashed;color:var(--ice)}
+select.chip{appearance:auto;max-width:240px;background:var(--surface);text-transform:none;letter-spacing:0}
+select.chip option{color:var(--ink);background:var(--surface)}
 input[type=search]{margin-left:auto;font:inherit;font-size:13px;background:var(--surface);
  color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-width:180px}
 .hint{color:var(--faint);font-size:12px;margin:6px 0 0;max-width:94ch}
