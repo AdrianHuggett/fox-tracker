@@ -626,6 +626,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-07-packs-reset',date:'2026-12-07',title:'Things to buy: reset all',points:['A Reset all button in Things to buy sets every bought pack back to 0 (two taps to confirm). Your Backpack is not touched.']},
   {id:'2026-12-06-general-sigils',date:'2026-12-06',title:'Backpack: generic items deduct automatically',points:['The General Expert Sigils and Mythic Hero Shards targets now drop by themselves as you enter each Expert’s own sigils or each hero’s own shards: they only cover what the specific ones do not.']},
   {id:'2026-12-06-backpack-reset',date:'2026-12-06',title:'Backpack: reset to 0',points:['A Reset to 0 button in the Backpack sets every Have, Target and Free / day back to 0 (two taps to confirm). The measured free income is cleared with it; packs you have bought are not touched.']},
 {id:'2026-11-30-svs-guide-icons',date:'2026-11-30',title:'SvS Prep Guide icons',points:['Find troops, Lucky Wheel and gathering by their icons in the SvS scoring table.']},
@@ -907,14 +908,20 @@ function syncGeneralTargets(changed){
 /* Reset: every Have, Target and Free / day of the member's Backpack goes to 0. The measured free income is cleared too
    (the Have values of the saved days are emptied), otherwise it would keep projecting numbers from the old Backpack.
    Two taps, because nothing brings the numbers back. Packs bought (Packs tab) are not touched. */
-var resetArmed=null;
-async function resetBackpack(btn){
-  if(!resetArmed){
-    btn.textContent='Tap again: set every value to 0';
-    resetArmed=setTimeout(function(){ resetArmed=null; btn.textContent='Reset to 0'; },5000);
-    return;
+var resetArmed={};
+/* First tap arms the button for 5 s and says what a second tap will do; returns true on the second tap. */
+function armed(btn,label,ask){
+  var k=btn.id;
+  if(!resetArmed[k]){
+    btn.textContent=ask;
+    resetArmed[k]=setTimeout(function(){ delete resetArmed[k]; btn.textContent=label; },5000);
+    return false;
   }
-  clearTimeout(resetArmed); resetArmed=null; btn.textContent='Reset to 0'; btn.disabled=true; say('resetting…');
+  clearTimeout(resetArmed[k]); delete resetArmed[k]; btn.textContent=label; return true;
+}
+async function resetBackpack(btn){
+  if(!armed(btn,'Reset to 0','Tap again: set every value to 0')) return;
+  btn.disabled=true; say('resetting…');
   try{
     Object.keys(timers).forEach(function(k){ clearTimeout(timers[k]); });  /* a pending save would write the old number back */
     var r=await SB.from('user_items').update({have:0,target:0,free:0}).eq('user_id',U.id);
@@ -926,6 +933,20 @@ async function resetBackpack(btn){
       HIST.forEach(function(s){ s.have={}; });
     }
     recomputeFree(); render(); say('All values set to 0');
+  }catch(e){ say('Reset failed. Reload the page to see what was saved.',1); }
+  finally{ btn.disabled=false; }
+}
+/* Things to buy: every bought quantity goes back to 0 (two taps). The Backpack is not touched, and the free-income
+   measure ignores a drop in bought packs, so it does not jump. */
+async function resetPacks(btn){
+  if(!armed(btn,'Reset all','Tap again: set every pack to 0')) return;
+  btn.disabled=true; say('resetting…');
+  try{
+    Object.keys(timers).forEach(function(k){ if(/^p/.test(k)) clearTimeout(timers[k]); });
+    var r=await SB.from('user_packs').update({freq:0}).eq('user_id',U.id);
+    if(r.error) throw r.error;
+    Object.keys(uPacks).forEach(function(k){ uPacks[k]=0; });
+    noteSnapshot(); render(); say('All packs set to 0');
   }catch(e){ say('Reset failed. Reload the page to see what was saved.',1); }
   finally{ btn.disabled=false; }
 }
@@ -1536,6 +1557,7 @@ document.addEventListener('click',function(e){
     renderPacks(); applyFilters(); bind(); return; }
   if(t.id==='c-section'){ sortMode='section'; sortDir=-1; renderPacks(); applyFilters(); bind(); return; }
   if(t.id==='stock-reset'){ resetBackpack(t); return; }
+  if(t.id==='packs-reset'){ resetPacks(t); return; }
   if(t.id==='stock-target-toggle'){
     filters.stock=filters.stock==='targeted'?'all':'targeted';
     [].forEach.call(document.querySelectorAll('.chip[data-scope="stock"]'),function(c){

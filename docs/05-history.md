@@ -2,6 +2,10 @@
 
 Newest first. The commit hashes are on `main`.
 
+## 7 Dec 2026
+
+- Things to buy: "Reset all" button (Adrian's request). Two taps (shared `armed` helper with the Backpack reset). Sets every `user_packs.freq` of the member to 0 and records a snapshot; the free-income measure only counts pack deliveries on rises, so the drop does not inflate it. The Backpack is not touched.
+
 ## 6 Dec 2026
 
 - Backpack: generic items are derived live. General Expert Sigils = Σ max(0, own-sigil target − own-sigil Have) over the Experts; Mythic Hero Shards = the same over the mythic heroes' own shards. Recomputed whenever a specific Have or Target changes (`syncGeneralTargets` in app.js). Before, the planner pushed General once and it never went down as Adrian entered own sigils. `tools/mock-supabase.js` has both generic items.
