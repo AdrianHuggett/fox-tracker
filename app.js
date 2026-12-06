@@ -626,6 +626,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-06-backpack-reset',date:'2026-12-06',title:'Backpack: reset to 0',points:['A Reset to 0 button in the Backpack sets every Have, Target and Free / day back to 0 (two taps to confirm). The measured free income is cleared with it; packs you have bought are not touched.']},
 {id:'2026-11-18-new-address',date:'2026-11-18',title:'New website address',points:['The tracker is now at https://fox-3685.github.io/. Sign in with your existing account; your Backpack and saved account data are kept.','Foundry and Canyon plans are saved in your browser for each website address. The old site stays available so you can export your existing plans.']},
 {id:'2026-11-15-shards-complete',date:'2026-11-15',title:'All hero shard portraits available',points:['Jeronimo, Wayne, Renee and Ahmose now have their original shard icons. All 19 heroes in the Backpack have their own shard portrait.']},
 {id:'2026-11-15-shard-frames',date:'2026-11-15',title:'Consistent hero shard icons',points:['Hero shard icons now share matching frames and sizing on desktop and phone, including Hector and generic shards.']},
@@ -876,6 +877,31 @@ function saveItem(it,field){
     return SB.from('user_items').update(patch).eq('sort',it.sort).eq('user_id',U.id);
   });
   if(field==='have') noteSnapshot();
+}
+/* Reset: every Have, Target and Free / day of the member's Backpack goes to 0. The measured free income is cleared too
+   (the Have values of the saved days are emptied), otherwise it would keep projecting numbers from the old Backpack.
+   Two taps, because nothing brings the numbers back. Packs bought (Packs tab) are not touched. */
+var resetArmed=null;
+async function resetBackpack(btn){
+  if(!resetArmed){
+    btn.textContent='Tap again: set every value to 0';
+    resetArmed=setTimeout(function(){ resetArmed=null; btn.textContent='Reset to 0'; },5000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed=null; btn.textContent='Reset to 0'; btn.disabled=true; say('resetting…');
+  try{
+    Object.keys(timers).forEach(function(k){ clearTimeout(timers[k]); });  /* a pending save would write the old number back */
+    var r=await SB.from('user_items').update({have:0,target:0,free:0}).eq('user_id',U.id);
+    if(r.error) throw r.error;
+    D.items.forEach(function(it){ it.have=0; it.target=0; it.free=0; });
+    if(HIST_OK&&HIST.length){
+      var h=await SB.from('stock_history').update({have:{},updated_at:new Date().toISOString()}).eq('user_id',U.id);
+      if(h.error) throw h.error;
+      HIST.forEach(function(s){ s.have={}; });
+    }
+    recomputeFree(); render(); say('All values set to 0');
+  }catch(e){ say('Reset failed. Reload the page to see what was saved.',1); }
+  finally{ btn.disabled=false; }
 }
 function savePack(id,freq){
   queue('p'+id,function(){
@@ -1482,6 +1508,7 @@ document.addEventListener('click',function(e){
     else { sortMode=m; sortDir=(m==='name')?1:-1; }
     renderPacks(); applyFilters(); bind(); return; }
   if(t.id==='c-section'){ sortMode='section'; sortDir=-1; renderPacks(); applyFilters(); bind(); return; }
+  if(t.id==='stock-reset'){ resetBackpack(t); return; }
   if(t.id==='stock-target-toggle'){
     filters.stock=filters.stock==='targeted'?'all':'targeted';
     [].forEach.call(document.querySelectorAll('.chip[data-scope="stock"]'),function(c){

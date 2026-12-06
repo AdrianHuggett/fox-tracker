@@ -2,6 +2,10 @@
 
 Newest first. The commit hashes are on `main`.
 
+## 6 Dec 2026
+
+- Backpack: "Reset to 0" button in the toolbar (Adrian's request). Two taps (the first arms it for 5 s). It sets Have, Target and Free / day of every item to 0 and empties the Have values of the saved days (`stock_history.have = {}`), because the measured Free / day is computed from them and would otherwise keep projecting the old Backpack. Bought packs (`user_packs`) are untouched. The history rows stay (members have no DELETE right on `stock_history`), and no snapshot is taken at reset, so the next Have edit starts the measurement again; re-enter the values the same day to avoid a first-day rise counting as income.
+
 ## 3 Dec 2026
 
 - Security audit (Adrian's request) and fixes. Found and confirmed by test: script injection through pasted codes. A layout code (Layout planner, open to every member) or a plan code (Foundry, Canyon) put unvalidated values into markup (`data-k`, SVG attributes); the pages run in same-origin iframes, so injected script could read the Supabase session. Fixed three ways: every code, account copy and browser copy is cleaned on load and import (`cleanEnts` / `cleanAls` / `cleanLocks` / `cleanGen` in `layout.html`, `cleanPlan` in `foundry.html` and `canyon.html`: real numbers, token-shaped ids and colours, text kept as text); the generator row escapes its key; and the four iframe pages carry a Content-Security-Policy that allows only their own inline script by hash (`tools/csp.py` rewrites the hashes, `tools/smoke_test.py` fails on a stale one), so injected markup could not run even if one gap remained. `index.html` got a subresource-integrity hash on the supabase-js script and `object-src 'none'; base-uri 'self'; form-action 'self'` (no script rule there: the private preview's `srcdoc` iframe inherits it).
