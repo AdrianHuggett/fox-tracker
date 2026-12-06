@@ -101,6 +101,15 @@ def run(p, width, name):
     assert general_target() == 74, 'General Expert Sigils target must follow the own-sigil targets'
     own.fill('60'); own.press('Tab'); pg.wait_for_timeout(900)
     assert general_target() == 34
+    # Same rule for Mythic Hero Shards: it covers what each hero's own shards do not
+    def mythic_target():
+        return pg.evaluate("window.__DB.user_items.find(i=>i.name==='Mythic Hero Shards').target")
+    for hero, tgt in [('Gwen', '40'), ('Norah', '25')]:
+        cell = pg.locator(f'#stock tr[data-q="{hero.lower()}"] input.cell[data-k="target"]')
+        cell.fill(tgt); cell.press('Tab'); pg.wait_for_timeout(900)
+    assert mythic_target() == 65, 'Mythic Hero Shards target must be the sum of the hero targets'
+    cell = pg.locator('#stock tr[data-q="gwen"] input.cell[data-k="target"]')
+    cell.fill('0'); cell.press('Tab'); cell = pg.locator('#stock tr[data-q="norah"] input.cell[data-k="target"]'); cell.fill('0'); cell.press('Tab'); pg.wait_for_timeout(900)
     for expert in ['Gareth', 'Justus']:
         art = pg.locator(f'#stock tr[data-q="{expert.lower()} sigils"] img.item-art')
         assert art.get_attribute('src') == ('item-justus-sigils-v2.png' if expert == 'Justus' else 'item-gareth-sigils.png')

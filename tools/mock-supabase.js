@@ -48,6 +48,7 @@ var DB = window.__DB = {
   DB.user_items.push({sort:100+index,grp:'⚔️ Hero Exclusive Gear',icon:'🧩',name:name+' widget',have:0,target:0,free:0});
   DB.user_items.push({sort:200+index,grp:'🧬 Hero Shards',icon:'★',name:name,have:0,target:0,free:0});
 });
+DB.user_items.push({sort:300,grp:'🧬 Hero Shards',icon:'★',name:'Mythic Hero Shards',have:0,target:0,free:0});
 var log = window.__log = [];
 function clone(x){ return JSON.parse(JSON.stringify(x)); }
 function Q(t){ this.t=t; this.op='select'; this.f=[]; this.one=false; this.orders=[]; }
