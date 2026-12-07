@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');
-const loader = source.slice(source.indexOf('async function loadPackContents(){'), source.indexOf('async function loadAll(){'));
+const loader = source.slice(source.indexOf('async function loadRows('), source.indexOf('async function loadAll(){'));
 async function check(total, cap, failAt, emptyAt) {
   const calls = [];
   const expected = Array.from({length: total}, (_, i) => ({pack_id: Math.floor(i / 8), item: 'item-' + i, qty: i}));
@@ -11,7 +11,7 @@ async function check(total, cap, failAt, emptyAt) {
     assert.equal(table, 'pack_contents');
     const orders = [];
     return {
-      select(columns, options) { assert.equal(columns, '*'); assert.equal(options.count, 'exact'); return this; },
+      select(columns, options) { assert.equal(columns, '*'); if (options) assert.equal(options.count, 'exact'); return this; },
       order(key) { orders.push(key); return this; },
       range(first, last) {
         assert.deepEqual(orders, ['pack_id', 'item']);

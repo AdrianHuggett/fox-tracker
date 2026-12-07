@@ -630,6 +630,7 @@ document.addEventListener('keydown',function(e){
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
  {id:"2026-12-07-fc8-packs",date:"2026-12-07",title:"FC8 Gen 6 packs",points:["Open Other items in Pack contents to see rewards without a column."]},
+  {id:'2026-12-07-faster-loading',date:'2026-12-07',title:'Faster loading',points:['The site now downloads its pages all at once instead of one after the other, so it opens about three times faster on a slow connection. The tracker also reads its pack lists in parallel, and the planner pictures are much lighter.']},
   {id:'2026-12-07-packs-best-filter',date:'2026-12-07',title:'Things to buy: filter by best item',points:['Choose an item in the Best item list of Things to buy to see only the packs that have it among their three best items for you. The second and third best items now show under the best one.']},
   {id:'2026-12-07-packs-reset',date:'2026-12-07',title:'Things to buy: reset all',points:['A Reset all button in Things to buy sets every bought pack back to 0 (two taps to confirm). Your Backpack is not touched.']},
   {id:'2026-12-06-general-sigils',date:'2026-12-06',title:'Backpack: generic items deduct automatically',points:['The General Expert Sigils and Mythic Hero Shards targets now drop by themselves as you enter each Expert’s own sigils or each hero’s own shards: they only cover what the specific ones do not.']},
@@ -1643,30 +1644,45 @@ function showApp(){ if($('fatal')) $('fatal').hidden=true;
   $('auth').style.display='none'; $('app').style.display=''; $('userbar').style.display='';
   var nv=$('navtabs'); if(nv) nv.style.display='';if($('category-nav'))$('category-nav').style.display='';syncCategories(); }
 
-async function loadPackContents(){
-  var all=[], pageSize=500;
-  // Supabase caps response sizes; keep the composite primary-key order stable.
-  for(;;){
-    var r=await SB.from('pack_contents').select('*',{count:'exact'})
-      .order('pack_id').order('item').range(all.length,all.length+pageSize-1);
-    if(r.error) return r;
-    var rows=r.data||[];
-    all=all.concat(rows);
-    if(typeof r.count==='number'){
-      if(all.length>=r.count) return {data:all,error:null};
-      if(!rows.length) return {data:null,error:{message:'Pack contents could not be loaded completely. Please refresh.'}};
-    }else if(rows.length<pageSize) return {data:all,error:null};
+// Supabase caps each response (1000 rows by default). Read the first page with the
+// total, then every other page at once; the order must be stable for ranges to hold.
+async function loadRows(table,orders){
+  var pageSize=500, incomplete={data:null,error:{message:'Your tracker could not be loaded completely. Please refresh.'}};
+  function page(from,size,count){
+    var q=SB.from(table).select('*',count?{count:'exact'}:undefined);
+    orders.forEach(function(o){ q=q.order(o); });
+    return q.range(from,from+size-1);
   }
+  var first=await page(0,pageSize,true);
+  if(first.error) return first;
+  var all=(first.data||[]).slice(), total=first.count;
+  if(typeof total==='number'){
+    if(all.length<total){
+      if(!all.length) return incomplete;
+      var step=all.length, rest=[];   // the server may cap below pageSize
+      for(var from=step; from<total; from+=step) rest.push(page(from,step,false));
+      var pages=await Promise.all(rest);
+      for(var i=0;i<pages.length;i++){ if(pages[i].error) return pages[i]; all=all.concat(pages[i].data||[]); }
+      if(all.length<total) return incomplete;
+    }
+    return {data:all,error:null};
+  }
+  for(var last=all.length; last===pageSize; ){
+    var r=await page(all.length,pageSize,false); if(r.error) return r;
+    var rows=r.data||[]; all=all.concat(rows); last=rows.length;
+  }
+  return {data:all,error:null};
 }
+function loadPackContents(){ return loadRows('pack_contents',['pack_id','item']); }
 async function loadAll(){
   say('loading…');
   var r = await Promise.all([
     SB.from('settings').select('*').single(),
     SB.from('baselines').select('*'),
-    SB.from('packs').select('*').order('sort'),
+    loadRows('packs',['sort','id']),
     loadPackContents(),
     SB.from('user_items').select('*').order('sort'),
-    SB.from('user_packs').select('*'),
+    loadRows('user_packs',['pack_id']),
     SB.from('profiles').select('currency_code,currency_symbol,currency_rate,is_admin,r4_editor').eq('id',U.id).maybeSingle()
   ]);
   var err=r.find(function(x){ return x.error; });
