@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+ {id:"2026-12-07-fc8-packs",date:"2026-12-07",title:"FC8 Gen 6 packs",points:["Open Other items in Pack contents to see rewards without a column."]},
   {id:'2026-12-07-packs-best-filter',date:'2026-12-07',title:'Things to buy: filter by best item',points:['Choose an item in the Best item list of Things to buy to see only the packs that have it among their three best items for you. The second and third best items now show under the best one.']},
   {id:'2026-12-07-packs-reset',date:'2026-12-07',title:'Things to buy: reset all',points:['A Reset all button in Things to buy sets every bought pack back to 0 (two taps to confirm). Your Backpack is not touched.']},
   {id:'2026-12-06-general-sigils',date:'2026-12-06',title:'Backpack: generic items deduct automatically',points:['The General Expert Sigils and Mythic Hero Shards targets now drop by themselves as you enter each Expert’s own sigils or each hero’s own shards: they only cover what the specific ones do not.']},
@@ -1118,10 +1119,12 @@ function renderPacks(){
              '<span class="mono">'+Math.round(v)+'%</span>'; }
     var k=c.verdict==='Must buy'?'golden':(c.verdict==='Item buy'?'item':(c.verdict==='Worth checking'?'pack':'low'));
     if(n(uPacks[p.id])>0) k+=' buying';
+    var occurrence=(p.occurrence||'').split(' · ').map(function(part){ return '<span>'+esc(part)+'</span>'; }).join(' · ');
+    if(sortMode!=='section') occurrence=esc(p.grp||'')+(occurrence?' · '+occurrence:'');
     out.push('<tr data-pgroup="'+esc(p.sec+'|'+p.grp)+'" data-psection="'+esc(p.sec)+'" data-state="'+k+'" data-top="'+esc('|'+(c.top||[]).join('|')+'|')+'" data-q="'+esc((p.name+' '+p.grp).toLowerCase())+'">'+
       '<td class="ic">'+esc(p.icon||'·')+'</td>'+
       '<td class="nm">'+esc(p.name)+'<div class="mini">'+
-        esc(sortMode==='section'?(p.occurrence||''):((p.grp||'')+(p.occurrence?' · '+p.occurrence:'')))+'</div></td>'+
+        occurrence+'</div></td>'+
       '<td class="num" data-label="Price '+esc(CUR.symbol)+'">'+fmt(n(p.price)*CUR.rate,2)+'</td>'+
       '<td data-label="Bought">'+inp(uPacks[p.id]||0,'t2','data-pid="'+p.id+'" aria-label="'+esc(p.name)+' packs bought so far'+'"')+(moonlightPack(p)?'<div class="mini">per event</div>':'')+'</td>'+
       '<td data-label="Best item for you">'+(c.best?esc(c.best)+((c.top||[]).length>1?'<div class="mini">Then '+c.top.slice(1).map(esc).join(' · ')+'</div>':''):'<span class="mini">'+(moonlightPack(p)?'Event rewards':(c.scoreable?'—':'contents not priced'))+'</span>')+'</td>'+
@@ -1154,6 +1157,7 @@ function renderMatrix(){
   var byName=itemMap();
   var cols=D.items.filter(function(i){ return D.base[i.name]!==undefined; }).map(function(i){ return i.name; });
   D.packs.forEach(function(p){ if(moonlightPack(p)) Object.keys(D.contents[p.id]||{}).forEach(function(k){ if(cols.indexOf(k)<0) cols.push(k); }); });
+  var visibleItems=new Set(cols);
   $('matrix').querySelector('thead').innerHTML='<tr><th>Pack</th>'+
     cols.map(function(c){ return '<th class="num">'+esc(c)+'</th>'; }).join('')+'</tr>';
   var out=['<tr class="need"><td>Still short</td>'+cols.map(function(c){
@@ -1161,8 +1165,11 @@ function renderMatrix(){
     return '<td class="num">'+(r?fmt(r):'<span class="mini">0</span>')+'</td>'; }).join('')+'</tr>'];
   D.packs.forEach(function(p){
     var c=D.contents[p.id]||{};
+    var extra=Object.keys(c).filter(function(item){ return !visibleItems.has(item); });
+    var details=extra.length?'<details class="pack-extra"><summary>Other items</summary>'+
+      extra.map(function(item){ return '<div>'+esc(item)+' × '+fmt(n(c[item]))+'</div>'; }).join('')+'</details>':'';
     out.push('<tr data-q="'+esc((p.name+' '+p.grp).toLowerCase())+'"><td>'+esc(p.name)+
-      ' <span class="mini">'+money(n(p.price))+'</span></td>'+
+      ' <span class="mini">'+money(n(p.price))+'</span>'+details+'</td>'+
       cols.map(function(col){
         return '<td class="num">'+(c[col]===undefined?'<span class="mini">·</span>':fmt(n(c[col])))+'</td>';
       }).join('')+'</tr>');
@@ -1630,6 +1637,10 @@ async function loadAll(){
   D.settings=r[0].data||{};
   D.base={}; r[1].data.forEach(function(b){ D.base[b.item]=Number(b.usd); });
   D.packs=r[2].data;
+  // The FC8 import marks offers that still use an earlier estimate.
+  var fc8Catalogue=D.packs.some(function(p){ return (p.occurrence||'').startsWith('Earlier estimate · '); });
+  $('pack-reference-old').hidden=fc8Catalogue;
+  $('pack-reference-fc8').hidden=!fc8Catalogue;
   D.contents={}; r[3].data.forEach(function(c){ (D.contents[c.pack_id]=D.contents[c.pack_id]||{})[c.item]=Number(c.qty); });
   D.items=r[4].data.filter(function(i){ return !/Moonlight Festival/i.test(i.grp||''); }).map(function(i){ return {sort:i.sort,grp:i.grp,icon:i.icon,name:i.name,
     have:Number(i.have),target:Number(i.target),free:Number(i.free)}; });

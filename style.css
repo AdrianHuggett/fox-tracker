@@ -283,6 +283,8 @@ input.cell[type=number]{-moz-appearance:textfield}
 .mx th:first-child,.mx td:first-child{position:sticky;left:0;background:var(--surface);z-index:4;
  text-align:left;min-width:206px;box-shadow:1px 0 0 var(--line)}
 .mx th:first-child{z-index:6}
+.mx .pack-extra{max-width:230px;white-space:normal;font-size:12px;font-weight:400}
+.mx .pack-extra summary{cursor:pointer;color:var(--ice);padding:5px 0}
 .mx tr.need td{background:var(--sunk);font-weight:600}
 .mx tr.need td:first-child{background:var(--sunk);z-index:4}
 .mx td{padding:3px 6px}
