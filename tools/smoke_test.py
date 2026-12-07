@@ -315,12 +315,13 @@ def run(p, width, name):
     return errs
 
 
-with sync_playwright() as p:
-    bad = False
-    for width, name in ((1150, 'desktop'), (400, 'phone')):
-        errs = run(p, width, name)
-        if errs:
-            bad = True
-            print(f'[{name}] PAGE ERRORS:', *errs, sep='\n  ')
-    print('screenshots in', OUT)
-    sys.exit(1 if bad else 0)
+if __name__ == "__main__":
+    with sync_playwright() as p:
+        bad = False
+        for width, name in ((1150, 'desktop'), (400, 'phone')):
+            errs = run(p, width, name)
+            if errs:
+                bad = True
+                print(f'[{name}] PAGE ERRORS:', *errs, sep='\n  ')
+        print('screenshots in', OUT)
+        sys.exit(1 if bad else 0)

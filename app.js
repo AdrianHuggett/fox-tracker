@@ -1331,7 +1331,44 @@ function checkAdmin(profile){
 /* Private feature access is confirmed by an owner-scoped server row. An admin
    flag only decides whether to ask; it never grants access to the document. */
 var privatePreview=null, PRIVATE_PREVIEW_ACCESS=false;
+function privatePage(page){return page==='private-profile'||page==='companion';}
+function showCompanion(visible){
+  $('tab-companion').hidden=!visible;
+  $('companion-download').hidden=!visible;
+  $('companion-status').textContent='';
+  $('get-companion').disabled=false;
+  if(!visible)$('p-companion').classList.remove('on');
+}
+async function downloadCompanion(){
+  if(!ADMIN||!PRIVATE_PREVIEW_ACCESS||!U)return;
+  var owner=privatePreview,button=$('get-companion'),status=$('companion-status');
+  var file='FOX-Companion-0.14-private.apk';
+  button.disabled=true;
+  status.textContent='Checking download…';
+  try{
+    var result=await SB.storage.from('fox-companion-private').download(file);
+    if(result.error||!result.data)throw Error('Download failed');
+    var hash=await crypto.subtle.digest('SHA-256',await result.data.arrayBuffer());
+    var hex=Array.from(new Uint8Array(hash),function(n){return n.toString(16).padStart(2,'0');}).join('');
+    if(hex!=='ab7c4048313a2fa2381b10866efe06548ee1035e90ca7a202f22b40baa3f85ad')throw Error('Invalid APK');
+    if(owner!==privatePreview||!ADMIN||!PRIVATE_PREVIEW_ACCESS)return;
+    var link=document.createElement('a');
+    link.download=file;
+    link.href=URL.createObjectURL(result.data);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function(){URL.revokeObjectURL(link.href);},60000);
+    status.textContent='Check your downloads.';
+  }catch(e){
+    if(owner===privatePreview)status.textContent='Download unavailable. Sign in again and retry.';
+  }finally{
+    if(owner===privatePreview)button.disabled=false;
+  }
+}
+$('get-companion').onclick=downloadCompanion;
 function resetPrivatePreview(){
+  showCompanion(false);
   if(privatePreview)privatePreview.dispose();privatePreview=null;PRIVATE_PREVIEW_ACCESS=false;
   var tab=$('tab-private-profile');if(tab)tab.hidden=true;
   var panel=$('p-private-profile');if(panel){panel.replaceChildren();panel.classList.remove('on');}
@@ -1345,7 +1382,7 @@ async function checkPrivatePreview(){
   privatePreview=controller;
   var access=await controller.check();
   if(!U||U.id!==owner||privatePreview!==controller)return;
-  PRIVATE_PREVIEW_ACCESS=access;$('tab-private-profile').hidden=!access;syncCategories();
+  PRIVATE_PREVIEW_ACCESS=access;showCompanion(access);$('tab-private-profile').hidden=!access;syncCategories();
 }
 
 function renderTop(){
@@ -1526,7 +1563,7 @@ document.addEventListener('input',function(e){
 document.addEventListener('click',function(e){
   var t=e.target;
   if(t.matches('nav.tabs button[data-p]')){
-    if(t.dataset.p==='private-profile'&&!PRIVATE_PREVIEW_ACCESS) return;
+    if(privatePage(t.dataset.p)&&!PRIVATE_PREVIEW_ACCESS) return;
     if((t.dataset.p==='fortress'||t.dataset.p==='foundry'||t.dataset.p==='canyon')&&!FORTRESS_ACCESS) return;
     [].forEach.call(document.querySelectorAll('nav.tabs button[data-p]'),function(b){
       b.setAttribute('aria-selected',String(b===t)); });
@@ -1692,7 +1729,7 @@ function restoreTab(){
   try{
     if(!isReload()){ sessionStorage.setItem('fox-tab','foxnews'); var landing=document.querySelector('#navtabs button[data-p="foxnews"]'); if(landing) landing.click(); return; }
     var tb=sessionStorage.getItem('fox-tab')||'foxnews';
-    if(tb==='private-profile'&&!PRIVATE_PREVIEW_ACCESS)tb='dash';
+    if(privatePage(tb)&&!PRIVATE_PREVIEW_ACCESS)tb='dash';
     if((tb==='fortress'||tb==='foundry'||tb==='canyon')&&!FORTRESS_ACCESS) tb='r4';
     if(!tb||tb==='dash') return;
     var b=document.querySelector('nav.tabs button[data-p="'+tb+'"]');
@@ -1922,8 +1959,8 @@ function mountBuildings(){
   if(window.ResizeObserver)new ResizeObserver(syncHeaderHeight).observe(header);
   else window.addEventListener('resize',syncHeaderHeight);
 })();
-var categoryLast={prep:'dash',alliance:'r4',resources:'events'},categoryPages={foxnews:[['foxnews','FOX News']],prep:[['dash','Dashboard'],['stock','Backpack'],['packs','Things to buy'],['private-profile','My profile']],planner:[['planner','All planners'],['buildings','Buildings'],['gear','Chief Gear'],['war','War Academy'],['pets','Pets'],['experts','Experts'],['hero','Hero Gear'],['widgets','Widgets'],['charms','Chief Charms']],alliance:[['admin','Members'],['r4','R4 roles'],['fortress','Fortress rewards'],['foundry','Foundry planner'],['canyon','Canyon planner'],['layout','Layout planner']],resources:[['events','Event guide'],['svs-prep','SvS Prep Guide'],['matrix','Pack contents'],['ref','Reference']]};
-function syncCategories(page){if(!categoryPages||!$('category-nav'))return;page=page||(document.querySelector('.panel.on')||{}).id;page=String(page||'dash').replace(/^p-/,'');var section=document.querySelector('.hero');if(section)section.hidden=page==='svs-prep';var heroTitle=document.querySelector('.hero h1');if(heroTitle)heroTitle.innerHTML='<span class="fox">FOX</span> '+(page==='foxnews'?'News':page==='events'?'Event Guide':'Prep Tracker');var heroSub=document.querySelector('.hero .sub');if(heroSub){if(!heroSub.dataset.prepText)heroSub.dataset.prepText=heroSub.textContent;heroSub.textContent=page==='foxnews'?'Stay up to date with Whiteout Survival: game updates, developer announcements and key takeaways, all in one place.':page==='events'?'Prepare for Whiteout Survival events, from a new state through hero Gen 6.':heroSub.dataset.prepText;}var group=Object.keys(categoryPages).find(function(k){return categoryPages[k].some(function(p){return p[0]===page;});})||'prep';categoryLast[group]=page;[].forEach.call($('category-nav').querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.category===group));});var sub=$('category-sub');sub.innerHTML=categoryPages[group].filter(function(p){return (p[0]!=='private-profile'||PRIVATE_PREVIEW_ACCESS)&&(p[0]!=='admin'||ADMIN)&&((p[0]!=='fortress'&&p[0]!=='foundry'&&p[0]!=='canyon')||FORTRESS_ACCESS);}).map(function(p){return '<button role="tab" data-page="'+p[0]+'" aria-selected="'+(p[0]===page)+'">'+p[1]+'</button>';}).join('');$('category-subwrap').hidden=!U||page==='planner'||page==='foxnews';var stats=document.querySelector('.statspanel');if(stats)stats.hidden=page==='private-profile'||['foxnews','planner','alliance','resources'].indexOf(group)>=0;}
+var categoryLast={prep:'dash',alliance:'r4',resources:'events'},categoryPages={foxnews:[['foxnews','FOX News']],prep:[['dash','Dashboard'],['stock','Backpack'],['packs','Things to buy'],['private-profile','My profile']],planner:[['planner','All planners'],['buildings','Buildings'],['gear','Chief Gear'],['war','War Academy'],['pets','Pets'],['experts','Experts'],['hero','Hero Gear'],['widgets','Widgets'],['charms','Chief Charms']],alliance:[['admin','Members'],['r4','R4 roles'],['fortress','Fortress rewards'],['foundry','Foundry planner'],['canyon','Canyon planner'],['layout','Layout planner']],resources:[['events','Event guide'],['companion','FOX Companion'],['svs-prep','SvS Prep Guide'],['matrix','Pack contents'],['ref','Reference']]};
+function syncCategories(page){if(!categoryPages||!$('category-nav'))return;page=page||(document.querySelector('.panel.on')||{}).id;page=String(page||'dash').replace(/^p-/,'');var section=document.querySelector('.hero');if(section)section.hidden=page==='svs-prep';var heroTitle=document.querySelector('.hero h1');if(heroTitle)heroTitle.innerHTML='<span class="fox">FOX</span> '+(page==='foxnews'?'News':page==='events'?'Event Guide':'Prep Tracker');var heroSub=document.querySelector('.hero .sub');if(heroSub){if(!heroSub.dataset.prepText)heroSub.dataset.prepText=heroSub.textContent;heroSub.textContent=page==='foxnews'?'Stay up to date with Whiteout Survival: game updates, developer announcements and key takeaways, all in one place.':page==='events'?'Prepare for Whiteout Survival events, from a new state through hero Gen 6.':heroSub.dataset.prepText;}var group=Object.keys(categoryPages).find(function(k){return categoryPages[k].some(function(p){return p[0]===page;});})||'prep';categoryLast[group]=page;[].forEach.call($('category-nav').querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.category===group));});var sub=$('category-sub');sub.innerHTML=categoryPages[group].filter(function(p){return (!privatePage(p[0])||PRIVATE_PREVIEW_ACCESS)&&(p[0]!=='admin'||ADMIN)&&((p[0]!=='fortress'&&p[0]!=='foundry'&&p[0]!=='canyon')||FORTRESS_ACCESS);}).map(function(p){return '<button role="tab" data-page="'+p[0]+'" aria-selected="'+(p[0]===page)+'">'+p[1]+'</button>';}).join('');$('category-subwrap').hidden=!U||page==='planner'||page==='foxnews';var stats=document.querySelector('.statspanel');if(stats)stats.hidden=page==='private-profile'||['foxnews','planner','alliance','resources'].indexOf(group)>=0;}
 /* Foundry Battle planner: a self-contained page (foundry.html) shown in an iframe, loaded the first time the tab opens.
    Plans live in the viewer's own browser (localStorage), one per legion; nothing is stored in Supabase. */
 function mountFoundry(){var p=$('p-foundry');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="foundry.html?v=20261203-hardening" title="Foundry Battle planner"></iframe>';}
@@ -1987,7 +2024,7 @@ function mountSvsPrepGuide(){
   frame.src='svs-prep-preview.html?embedded=1&v=20261130-svs-guide-icons';
   panel.appendChild(frame);
 }
-function goCategoryPage(page){if(page==='private-profile'&&!PRIVATE_PREVIEW_ACCESS)page='dash';if((page==='admin'&&!ADMIN)||((page==='fortress'||page==='foundry'||page==='canyon')&&!FORTRESS_ACCESS))page='r4';var b=document.querySelector('#navtabs button[data-p="'+page+'"]');if(b)b.click();}
+function goCategoryPage(page){if(privatePage(page)&&!PRIVATE_PREVIEW_ACCESS)page='dash';if((page==='admin'&&!ADMIN)||((page==='fortress'||page==='foundry'||page==='canyon')&&!FORTRESS_ACCESS))page='r4';var b=document.querySelector('#navtabs button[data-p="'+page+'"]');if(b)b.click();}
 if($('category-nav'))$('category-nav').onclick=function(e){var b=e.target.closest('[data-category]');if(!b)return;var g=b.dataset.category;goCategoryPage(g==='dash'?'dash':g==='planner'?'planner':categoryLast[g]||(g==='alliance'&&ADMIN?'admin':categoryPages[g][0][0]));};
 if($('category-sub'))$('category-sub').onclick=function(e){var b=e.target.closest('[data-page]');if(b)goCategoryPage(b.dataset.page);};
 if($('p-planner'))$('p-planner').onclick=function(e){var b=e.target.closest('[data-go]');if(b)goCategoryPage(b.dataset.go);};
