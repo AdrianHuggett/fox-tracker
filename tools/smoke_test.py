@@ -161,7 +161,9 @@ def run(p, width, name):
     # Match the deployed origin for the parent site and its local iframe files.
     b = p.chromium.launch(args=['--allow-file-access-from-files'],
                           **({'executable_path': executable} if executable else {}))
-    pg = b.new_page(viewport={'width': width, 'height': 900})
+    pg = b.new_page(viewport={'width': width, 'height': 900}, timezone_id='Indian/Mauritius')
+    # Already October 6 in Mauritius, still October 5 in the game.
+    pg.clock.install(time='2026-10-05T21:00:00Z')
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/*', route)
@@ -224,6 +226,19 @@ def run(p, width, name):
         '#stock tbody tr:not(.grp):not(.xch)',
         'rs=>Object.fromEntries(rs.map(r=>[r.children[1].innerText.trim(), r.children[7].innerText.trim()]))')
     print(f'[{name}] projected:', proj)
+    # Today's edits change Projected by exactly the change in Have.
+    plans = pg.locator('#stock tr[data-q="design plans"]')
+    projected = plans.locator('td').nth(7)
+    assert projected.text_content() == '150'
+    field = plans.locator('input[data-k="have"]')
+    field.fill('102')
+    field.press('Tab')
+    pg.wait_for_function("window.__DB.stock_history.some(s => s.day==='2026-10-05' && s.have['Design Plans']===102)")
+    assert free.text_content() == '3.33' and projected.text_content() == '152'
+    # An asleep tab catches up when it becomes visible. The previous day now counts.
+    pg.clock.set_system_time('2026-10-06T00:00:00Z')
+    pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert free.text_content() == '3.00' and projected.text_content() == '144'
     open_tab(pg, 'r4'); pg.wait_for_timeout(400)
     print(f'[{name}] r4 workload:', pg.inner_text('#r4-load').replace('\n', ' | ') if pg.query_selector('#r4-load') else 'missing')
     # Learning time transfers in Backpack days, without losing minutes or changing Have.

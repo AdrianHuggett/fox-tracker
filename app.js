@@ -11,7 +11,7 @@ var sortMode='section', sortDir=-1;
 var PACK_FOLD={};
 try{ PACK_FOLD=JSON.parse(localStorage.getItem('fox-pack-fold')||'{}')||{}; }catch(err){ PACK_FOLD={}; }
 /* Dated snapshots of this member's Have, and the measured Free / day they give. */
-var HIST=[], HIST_OK=false, FREE_M={}, HIST_SPAN=0, HIST_SINCE='';
+var HIST=[], HIST_OK=false, FREE_M={}, HIST_SPAN=0, HIST_SINCE='', HIST_UNTIL='';
 var FREE_MIN_DAYS=3;
 /* Daily income drifts as an account grows, so only the latest three months count.
    The database drops older rows on its own; this keeps the maths to the same window. */
@@ -108,10 +108,9 @@ function moonlightPack(p){ return p.grp==='Moonlight Festival'; }
 function svsInfo(){
   var s=D.settings.next_svs;
   if(!s) return {state:'missing',days:30};
-  var d=new Date(s+'T00:00:00');
+  var d=Date.parse(s+'T00:00:00Z');
   if(isNaN(d)) return {state:'missing',days:30};
-  var t=new Date(); t.setHours(0,0,0,0);
-  var n=Math.round((d-t)/86400000);
+  var n=d/86400000-dayNum(todayKey());
   return {state:(n<0?'past':(n===0?'today':'ok')),days:Math.max(0,n),date:s};
 }
 function days(){ return svsInfo().days; }
@@ -261,10 +260,7 @@ function budget(){ var t=0; D.packs.forEach(function(p){ t+=n(p.price)*n(uPacks[
    member spends never cancel the income they earned. Pack items are taken out of
    the rate here and are still counted in Projected, through Have. Until a member has FREE_MIN_DAYS
    of history the starting estimate stored on the item is used instead. */
-function todayKey(){
-  var d=new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
+function todayKey(){ return new Date().toISOString().slice(0,10); }
 function dayNum(s){ var p=String(s).split('-'); return Math.round(Date.UTC(+p[0],+p[1]-1,+p[2])/864e5); }
 function prettyDay(s){
   var p=String(s).split('-'); if(p.length<3) return s;
@@ -292,26 +288,28 @@ function packsDelivered(a,b,item){
 }
 function currentSnapshot(){
   var h={}; D.items.forEach(function(it){ h[it.name]=n(it.have); });
-  return {day:todayKey(),have:h,packs:packCounts()};
-}
-function trimHistory(){
-  if(!HIST.length) return;
-  var cut=dayNum(HIST[HIST.length-1].day)-FREE_WINDOW_DAYS;
-  HIST=HIST.filter(function(s){ return dayNum(s.day)>=cut; });
+  var stamp=new Date().toISOString();
+  return {day:stamp.slice(0,10),have:h,packs:packCounts(),updated_at:stamp};
 }
 function recomputeFree(){
-  trimHistory();
-  FREE_M={}; HIST_SPAN=0; HIST_SINCE=HIST.length?HIST[0].day:'';
-  if(HIST.length<2) return;
-  HIST_SPAN=dayNum(HIST[HIST.length-1].day)-dayNum(HIST[0].day);
-  /* An item added part-way through starts its own clock at its first snapshot. */
+  // Today's edits affect Have immediately. Only closed UTC days contribute to the rate.
+  var today=todayKey(), end=dayNum(today)-1;
+  HIST_UNTIL=new Date(end*86400000).toISOString().slice(0,10);
+  HIST=HIST.filter(function(s){ return dayNum(s.day)>=end-FREE_WINDOW_DAYS; });
+  var closed=HIST.filter(function(s){ return s.day<today && Object.keys(s.have).length; });
+  FREE_M={};
+  HIST_SINCE=closed.length?closed[0].day:today;
+  HIST_SPAN=closed.length?end-dayNum(HIST_SINCE):0;
+  if(closed.length<2) return;
+  /* An item added part-way through starts its own clock at its first snapshot.
+     Days without a recorded increase, including trailing days, add no gains. */
   var steps={};
-  HIST.forEach(function(s){
-    Object.keys(s.have||{}).forEach(function(k){ (steps[k]=steps[k]||[]).push(s); });
+  closed.forEach(function(s){
+    Object.keys(s.have).forEach(function(k){ (steps[k]=steps[k]||[]).push(s); });
   });
   Object.keys(steps).forEach(function(k){
-    var list=steps[k], a=list[0], b=list[list.length-1], span=dayNum(b.day)-dayNum(a.day);
-    if(span<FREE_MIN_DAYS) return;
+    var list=steps[k], a=list[0], span=end-dayNum(a.day);
+    if(list.length<2||span<FREE_MIN_DAYS) return;
     /* Only rises count: spending never cancels earned income. Each step has its own
        pack deliveries taken out, so a pack can only cancel the rise it came with. */
     var earned=0;
@@ -319,7 +317,7 @@ function recomputeFree(){
       var rise=n(list[i].have[k])-n(list[i-1].have[k])-packsDelivered(list[i-1],list[i],k);
       if(rise>0) earned+=rise;
     }
-    FREE_M[k]={rate:earned/span,span:span,earned:earned,since:a.day,until:b.day};
+    FREE_M[k]={rate:earned/span,span:span,earned:earned,since:a.day,until:HIST_UNTIL};
   });
 }
 function freeRate(it){ var m=FREE_M[it.name]; return m?m.rate:n(it.free); }
@@ -335,7 +333,7 @@ function renderFreeNote(){
   if(!HIST_OK){ el.textContent=''; return; }
   if(Object.keys(FREE_M).length){
     el.textContent='Estimated from recorded stock increases, minus recorded purchases, over '+plural(HIST_SPAN,'day')+
-      ' ('+HIST_SINCE+' to '+HIST[HIST.length-1].day+'). Spending, exchanges and corrections can affect this estimate. Hover over a rate to see its calculation.';
+      ' ('+HIST_SINCE+' to '+HIST_UNTIL+'). Spending, exchanges and corrections can affect this estimate. Hover over a rate to see its calculation.';
   }else{
     el.textContent='Measuring started '+prettyDay(HIST_SINCE||todayKey())+'. Once you have '+FREE_MIN_DAYS+
       ' days of updates, your own measured figure replaces the faded starting estimate.';
@@ -345,16 +343,27 @@ function renderFreeNote(){
    saves on the same day replace it, so the day's final numbers are what count. */
 function noteSnapshot(){
   if(!HIST_OK||!U||!SB) return;
-  var s=currentSnapshot(), last=HIST[HIST.length-1];
-  if(last&&last.day===s.day) HIST[HIST.length-1]=s;
-  else if(!last||last.day<s.day) HIST.push(s);
-  else return;
-  recomputeFree();
-  queue('snap',function(){
-    var x=currentSnapshot();
-    return SB.from('stock_history').upsert({user_id:U.id,day:x.day,have:x.have,packs:x.packs,
-      updated_at:new Date().toISOString()},{onConflict:'user_id,day'});
+  var s=currentSnapshot(), owner=U.id;
+  var index=HIST.findIndex(function(row){ return row.day===s.day; });
+  if(index>=0) HIST[index]=s;
+  else { HIST.push(s); HIST.sort(function(a,b){ return a.day.localeCompare(b.day); }); }
+  // A save queued just before midnight belongs to the day it was entered.
+  queue('snap-'+s.day,function(){
+    return SB.from('stock_history').upsert({user_id:owner,day:s.day,have:s.have,packs:s.packs,
+      updated_at:s.updated_at},{onConflict:'user_id,day'});
   });
+}
+
+var projectionTimer;
+function refreshProjectionDay(){
+  clearTimeout(projectionTimer);
+  if(!U||!HIST_UNTIL) return;
+  var now=Date.now(), today=Math.floor(now/86400000);
+  projectionTimer=setTimeout(refreshProjectionDay,(today+1)*86400000-now);
+  if(dayNum(HIST_UNTIL)!==today-1){
+    recomputeFree();
+    render();
+  }
 }
 /* Loaded on its own so a missing table only switches measuring off, rather than
    stopping the whole tracker from loading. */
@@ -629,6 +638,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-14-utc-income',date:'2026-12-14',title:'Backpack projections follow UTC',points:['Free / day updates at midnight UTC using completed days. Today’s gains update Have and Projected immediately.']},
   {id:'2026-12-11-fortress-max-contribution',date:'2026-12-11',title:'Max contribution in Fortress rewards',points:['Set Contribution to Max to give a member the per-player limit for each reward.']},
   {id:'2026-12-11-fortress-roster',date:'2026-12-11',title:'Fortress rewards roster update',points:['All 100 alliance power rankings are now reflected in the Fortress rewards roster.']},
   {id:'2026-12-11-alliance-ranking',date:'2026-12-11',title:'Import alliance ranking',points:['Review a ranking export in Fortress rewards before updating member roles and power.']},
@@ -1736,7 +1746,7 @@ async function loadAll(){
   touchProfile(); checkAdmin(prof);
   await checkPrivatePreview();
   if($('dispname')) $('dispname').value=String((U.user_metadata&&U.user_metadata.name)||'').trim();
-  showApp(); render(); say('saved');
+  showApp(); render(); refreshProjectionDay(); say('saved');
   restoreTab();
   maybeShowNews();
 }
@@ -1866,6 +1876,10 @@ async function boot(){
 }
 
 function wireUp(){
+  // Background tabs can miss the midnight timer while a device is asleep.
+  window.addEventListener('pageshow',refreshProjectionDay);
+  window.addEventListener('focus',refreshProjectionDay);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) refreshProjectionDay(); });
   if($('toast-x')) $('toast-x').addEventListener('click',function(){ $('toast').hidden=true; });
   wireNews();
   if($('fatal-retry')) $('fatal-retry').addEventListener('click',function(){ location.reload(); });
