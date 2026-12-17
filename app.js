@@ -638,6 +638,8 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-17-foundry-assignments',date:'2026-12-17',title:'Clearer Foundry plan assignments',points:['Foundry plans group players by building, identify who stays when a leader moves, and skip repeated positions.']},
+  {id:'2026-12-17-card-reflection',date:'2026-12-17',title:'Adjust the dashboard card reflection',points:['Open Appearance settings in Reference to adjust the dashboard card reflection.']},
   {id:'2026-12-14-utc-income',date:'2026-12-14',title:'Backpack projections follow UTC',points:['Free / day updates at midnight UTC using completed days. Today’s gains update Have and Projected immediately.']},
   {id:'2026-12-11-fortress-max-contribution',date:'2026-12-11',title:'Max contribution in Fortress rewards',points:['Set Contribution to Max to give a member the per-player limit for each reward.']},
   {id:'2026-12-11-fortress-roster',date:'2026-12-11',title:'Fortress rewards roster update',points:['All 100 alliance power rankings are now reflected in the Fortress rewards roster.']},
@@ -1875,6 +1877,24 @@ async function boot(){
   }
 }
 
+function wireCardReflection(){
+  var slider=$('card-reflection'), output=$('card-reflection-value'), key='fox-card-reflection';
+  try{
+    var saved=localStorage.getItem(key);
+    if(saved!==null&&/^\d{1,3}$/.test(saved)&&Number(saved)<=100) slider.value=saved;
+  }catch(err){}
+  function apply(){
+    document.documentElement.style.setProperty('--card-reflection-strength',slider.valueAsNumber/100);
+    output.value=slider.value+'%';
+  }
+  apply();
+  slider.addEventListener('input',apply);
+  slider.addEventListener('change',function(){
+    apply();
+    try{ localStorage.setItem(key,slider.value); }catch(err){}
+  });
+}
+
 function wireUp(){
   // Background tabs can miss the midnight timer while a device is asleep.
   window.addEventListener('pageshow',refreshProjectionDay);
@@ -1882,6 +1902,7 @@ function wireUp(){
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) refreshProjectionDay(); });
   if($('toast-x')) $('toast-x').addEventListener('click',function(){ $('toast').hidden=true; });
   wireNews();
+  wireCardReflection();
   if($('fatal-retry')) $('fatal-retry').addEventListener('click',function(){ location.reload(); });
   if($('dispname')){
     $('dispname').addEventListener('input',saveDisplayName);
@@ -2004,7 +2025,7 @@ var categoryLast={prep:'dash',alliance:'r4',resources:'events'},categoryPages={f
 function syncCategories(page){if(!categoryPages||!$('category-nav'))return;page=page||(document.querySelector('.panel.on')||{}).id;page=String(page||'dash').replace(/^p-/,'');var section=document.querySelector('.hero');if(section)section.hidden=page==='svs-prep';var heroTitle=document.querySelector('.hero h1');if(heroTitle)heroTitle.innerHTML='<span class="fox">FOX</span> '+(page==='foxnews'?'News':page==='events'?'Event Guide':'Prep Tracker');var heroSub=document.querySelector('.hero .sub');if(heroSub){if(!heroSub.dataset.prepText)heroSub.dataset.prepText=heroSub.textContent;heroSub.textContent=page==='foxnews'?'Stay up to date with Whiteout Survival: game updates, developer announcements and key takeaways, all in one place.':page==='events'?'Prepare for Whiteout Survival events, from a new state through hero Gen 6.':heroSub.dataset.prepText;}var group=Object.keys(categoryPages).find(function(k){return categoryPages[k].some(function(p){return p[0]===page;});})||'prep';categoryLast[group]=page;[].forEach.call($('category-nav').querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.category===group));});var sub=$('category-sub');sub.innerHTML=categoryPages[group].filter(function(p){return (!privatePage(p[0])||PRIVATE_PREVIEW_ACCESS)&&(p[0]!=='admin'||ADMIN)&&((p[0]!=='fortress'&&p[0]!=='foundry'&&p[0]!=='canyon')||FORTRESS_ACCESS);}).map(function(p){return '<button role="tab" data-page="'+p[0]+'" aria-selected="'+(p[0]===page)+'">'+p[1]+'</button>';}).join('');$('category-subwrap').hidden=!U||page==='planner'||page==='foxnews';var stats=document.querySelector('.statspanel');if(stats)stats.hidden=page==='private-profile'||['foxnews','planner','alliance','resources'].indexOf(group)>=0;}
 /* Foundry Battle planner: a self-contained page (foundry.html) shown in an iframe, loaded the first time the tab opens.
    Plans live in the viewer's own browser (localStorage), one per legion; nothing is stored in Supabase. */
-function mountFoundry(){var p=$('p-foundry');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="foundry.html?v=20261203-hardening" title="Foundry Battle planner"></iframe>';}
+function mountFoundry(){var p=$('p-foundry');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="foundry.html?v=20261217-foundry-appearance" title="Foundry Battle planner"></iframe>';}
 /* Canyon Clash planner: same idea as the Foundry planner, on the Lost Canyon map (canyon.html), R4s and admins only. */
 function mountCanyon(){var p=$('p-canyon');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="canyon.html?v=20261203-hardening" title="Canyon Clash planner"></iframe>';}
 function mountLayout(){

@@ -126,6 +126,8 @@ German uses `de` and the fifth catalog column. Literal matches are checked befor
 
 ## Reference tab
 
+Resources → Reference → Appearance settings lets members adjust the reflection on the four Dashboard card headers from 0% to 100%. The default is 35%. The sample and cards update as the slider moves. The browser saves the percentage under `fox-card-reflection` in local storage.
+
 Next SvS date and MUR rate (read-only for members; an admin also sees a date picker and Save under them, which calls `set_next_svs()` and reads the date back before saying Saved), **My name** (edits the auth metadata name and the profiles copy), **My password** (see Auth), **My currency** (presets or a custom symbol and rate, saved to the profile), and the baseline value list.
 
 ## R4 roles
@@ -155,7 +157,7 @@ Export format: `{"format":"fox-alliance-ranking","version":1,"members":[{"rank":
 
 - Legion 1 and Legion 2 each have a separate plan. Three phases (0–15, 15–30, 30–60 min) each have their own drawings, building ownership and note box.
 - Tools: Select (tap a building to cycle FOX → Enemy → Nobody; drag to box-select; Ctrl+C/V copy and paste across phases), Attack and Route arrows (colour, four sizes, text along the arrow, draggable end dots), Pen, Text, Erase. Players are placed from the team lists (⭐ rally leaders full size, others half size) and are always drawn above arrows.
-- Create plan builds a text plan per phase (FOX buildings, closed buildings, rally leaders with their target building and the players closest to them, loot gatherers, notes, team list) and one JPEG with the three phase maps; both download as files.
+- Create plan builds a text plan and a JPEG with the three phase maps. Within each team, assignments are grouped by building, with rally leaders listed together and loot gatherers included in their building group and loot duty. Support for another team appears under the supporting player's team. When a leader moves, players still at the same building and without a leader of their own team are listed as staying. Identical assignments are omitted from the next phase while its notes and FOX-controlled buildings stay visible. Specific instructions belong in the phase notes or the editable export text.
 - Since 2 Nov 2026 it has the same tools as the Canyon planner: Path (L) and Dotted (D) polylines ending with an arrowhead, a dark outline on arrows and paths, a "White mask" slider (per viewer, `fox-foundry-war-room-v4-mask`), a draggable notes box (position saved in the plan), mouse-wheel zoom with right/middle-button pan and −, + and Fit buttons, rally leader markers at 70 %, and an editable Create plan text (split per phase line by line; Rebuild from map discards edits).
 - The page is English only: `i18n.js` does not reach inside the iframe.
 

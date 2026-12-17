@@ -2,6 +2,24 @@
 
 Newest first. The commit hashes are on `main`.
 
+## 17 Dec 2026 · Release handoff
+
+The active repository is [fox-3685/fox-3685.github.io](https://github.com/fox-3685/fox-3685.github.io). GitHub Pages serves [the site](https://fox-3685.github.io/) from the root of `main`. This checkout uses `origin`. The release cache tag is `20261217-foundry-appearance`.
+
+- **Foundry**. The text and JPEG follow the same assignments. See [Foundry planner](03-features.md#foundry-planner-r4-and-admin-only) and `phaseAssignments`, `assignmentLines`, `assignmentKey` and `planText` in `foundry.html`. Place players near an unlocked building. A single destination marked by a same-team Route arrow from a leader takes precedence over proximity. Attack arrows do not move an assignment. Check the notes for special tactics. Rebuild from map replaces manual text edits.
+- **Storage**. The generator applies these rules to future plans for both legions. Plans and appearance preferences remain in the browser. Use Copy plan code before changing devices. This release makes no database changes.
+- **Appearance**. Resources → Reference → Appearance settings controls the four Dashboard cards. Check the live sample, both endpoints and the saved setting after reload.
+- **Regression checks**. Run `python tools/csp.py --check`, `node tools/test-free-income.cjs` and `python tools/smoke_test.py` at both widths. The Foundry fixture covers joint leaders, loot, relief, cross-team support and the phase with unchanged positions. After editing inline Foundry code, regenerate its script hash with `python tools/csp.py`.
+- **Android**. The public download remains FOX Backpack 0.30. The separate 0.31 test build needs validation on real ranking screenshots and a build signed with the existing Android key before release. Its source archive includes its own handoff.
+
+## 14 Dec 2026
+
+- `b6cf7fd` switched Backpack projections and the SvS countdown to UTC. Today's edits change stock and projections immediately. Free / day uses completed days through yesterday and refreshes at 00:00 UTC or when the tab resumes.
+
+## 11 Dec 2026
+
+- `debf55f` updated the Fortress roster from the 100 ranking positions. `998bb8b` added the Max contribution option to award the per-player limit.
+
 ## 7 Dec 2026
 
 - Performance audit (Adrian: "il semble un peu plus lent"). Measured on the live site: 28 scripts at the end of `index.html` downloaded strictly one after another (about 290 ms each from Mauritius), page ready after 9.1 s. All `<script src>` now carry `defer` (order kept, downloads in parallel): 3.0 s instead of 9.1 s under the same 280 ms latency. The tracker load had grown with the FC8 import (3,916 `pack_contents` rows, 8 sequential pages); `loadRows(table, orders)` reads the first page with the total and the others in parallel, and also pages `packs` and `user_packs` (708 rows each, close to Supabase's silent 1,000-row cap). The seven planner tiles and the Widgets icon were 1.1 to 1.8 MB PNGs shown at 64 to 85 px: resized to 256 / 192 px (about 12 MB to 0.65 MB). Left alone (no measurable effect at this volume): the Supabase advisor notes on `auth.uid()` in RLS policies and two unindexed foreign keys.

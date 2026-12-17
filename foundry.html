@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dzwJD0X5ZUd1Dksoj7dUA3q6LVB+CNmPwmnK4XSGZ6c='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HlknqhpKn6Bb92gqGig8vekIMiqjKTShA/SUOlKgrUw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <!-- Foundry Battle planner for R4s. Loaded in an iframe from the Alliance tab (see foundry mount in app.js). Plans are kept in this browser only (localStorage). -->
 <title>Foundry War Room</title>
@@ -1081,70 +1081,97 @@ svg#map.t-roster { cursor: crosshair; }
 
   // ---------- plan export ----------
   const PHASE_LABEL = { 1: 'PHASE 1 (0-15 min)', 2: 'PHASE 2 (15-30 min)', 3: 'PHASE 3 (30-60 min)' };
-  function placeName(x, y, ph) {
-    const leftUs = (state.side || 'left') === 'left';
-    let best = null, bd = 1e9;
-    buildings().forEach((b) => { if (b.workshop && ph < 3) return; const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } });
-    const dl = Math.hypot(x - 91, y - 405), dr = Math.hypot(x - 915, y - 405);
-    if (best && bd < 85) return best.name;
-    if (best && bd < 150) return 'near ' + best.name;
-    const v = y < 300 ? 'top' : y > 520 ? 'bottom' : 'middle', h = x < 380 ? 'left' : x > 600 ? 'right' : 'centre';
-    return 'open ground (' + (v === 'middle' ? h : v + ' ' + h) + ')';
+  function nearbyBuilding(open, x, y, range = 85) {
+    let best = null;
+    for (const building of open) {
+      const distance = Math.hypot(building.x - x, building.y - y);
+      if (distance < range) { best = building; range = distance; }
+    }
+    return best;
   }
-  function nearestBuilding(x, y, ph) {
-    let best = null, bd = 1e9;
-    buildings().forEach((b) => { if (b.workshop && ph < 3) return; const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } });
-    return best ? best.name : '';
+  function phaseAssignments(ph, sites) {
+    const items = state.items.filter((item) => item.phase === ph);
+    const open = sites.filter((site) => site.unlock <= ph);
+    const markers = items.filter((item) => item.type === 'marker');
+    const leaders = markers.filter((marker) => marker.kind === 'rally' && TEAM_IDS.includes(marker.color));
+    const destinations = new Map();
+    for (const item of items) {
+      if (item.type !== 'arrow' || item.style !== 'route') continue;
+      let nearest = null, range = 45;
+      for (const leader of leaders) {
+        if (leader.color !== item.color) continue;
+        const distance = Math.hypot(leader.x - item.x1, leader.y - item.y1);
+        if (distance < range) { nearest = leader; range = distance; }
+      }
+      const target = nearbyBuilding(open, item.x2, item.y2);
+      if (nearest && target) destinations.set(nearest, (destinations.get(nearest) || new Set()).add(target));
+    }
+    const players = markers.filter((marker) => TEAM_IDS.includes(marker.color) && ['team', 'rally', 'loot'].includes(marker.kind)).map((marker) => {
+      const targets = destinations.get(marker);
+      const building = targets?.size === 1 ? targets.values().next().value : nearbyBuilding(open, marker.x, marker.y);
+      const name = marker.label || ({ rally: 'Rally leader', loot: 'Loot gatherer', team: 'Player' })[marker.kind];
+      return { team: marker.color, role: marker.kind, name, building };
+    });
+    const enemies = markers.filter((marker) => marker.kind === 'foe' || (marker.color === 'E' && marker.kind !== 'rally')).map((marker) => ({
+      name: marker.label || 'Enemy rally', building: nearbyBuilding(open, marker.x, marker.y, Infinity)
+    }));
+    return { players, enemies };
   }
-  // the building a rally leader goes for: the end of the nearest arrow of their team that starts near them, else the closest building
-  function rallyTarget(r, items, ph) {
-    let arrow = null, ad = 1e9;
-    const ends = (a) => a.type === 'path' ? [a.points[0], a.points[a.points.length - 1]] : [[a.x1, a.y1], [a.x2, a.y2]];
-    items.filter((i) => (i.type === 'arrow' || i.type === 'path') && i.color === r.color).forEach((a) => { const s = ends(a)[0], d = Math.hypot(s[0] - r.x, s[1] - r.y); if (d < 300 && d < ad) { ad = d; arrow = a; } });
-    return arrow ? nearestBuilding(ends(arrow)[1][0], ends(arrow)[1][1], ph) : nearestBuilding(r.x, r.y, ph);
+  function assignmentKey({ players, enemies }) {
+    return JSON.stringify([
+      players.map(({ team, role, name, building }) => JSON.stringify([team, role, name, building?.id])).sort(),
+      enemies.map(({ name, building }) => JSON.stringify([name, building?.id])).sort()
+    ]);
   }
-  function where(n) { return /^(near|open)/.test(n) ? (n.startsWith('open') ? 'in ' + n : n) : 'at ' + n; }
-  function colorName(k) { return COLOR_NAMES[k] || 'Note'; }
+  function assignmentLines(current, previous) {
+    const pos = [];
+    const label = (player) => (player.role === 'rally' ? '⭐' : player.role === 'loot' ? '💰' : '') + player.name;
+    const at = (player, building) => player.building === building;
+    for (const team of TEAM_IDS) {
+      const players = current.players.filter((player) => player.team === team);
+      const lines = [];
+      const targets = new Set(players.map((player) => player.building).filter(Boolean));
+      for (const building of targets) {
+        const group = players.filter((player) => at(player, building));
+        const leaders = group.filter((player) => player.role === 'rally');
+        const crew = group.filter((player) => player.role !== 'rally');
+        if (leaders.length) {
+          const withCrew = crew.length ? ' (with ' + crew.map(label).join(', ') + ')' : '';
+          lines.push(leaders.map(label).join(' & ') + ' -> ' + building.name + withCrew);
+          continue;
+        }
+        const stay = crew.filter((player) => previous?.players.some((old) => old.team === team && old.name === player.name && at(old, building)));
+        const arrivals = crew.filter((player) => !stay.includes(player));
+        if (stay.length) lines.push(stay.map(label).join(', ') + ' -> Stay at ' + building.name);
+        if (arrivals.length) {
+          const helping = current.players.some((player) => player.team !== team && player.role === 'rally' && at(player, building));
+          lines.push(arrivals.map(label).join(', ') + ' -> ' + (helping ? 'Help at ' : '') + building.name);
+        }
+      }
+      const loot = players.filter((player) => player.role === 'loot');
+      if (loot.length) lines.push(loot.map(label).join(' & ') + ' watch out for loot drops');
+      if (lines.length) pos.push('  Team ' + team + ':', ...lines.map((line) => '    ' + line));
+    }
+    if (current.enemies.length) pos.push('  Enemy:', ...current.enemies.map(({ name, building }) => '    ✖ ' + name + (building ? ' near ' + building.name : '')));
+    return pos;
+  }
   function planText() {
     const lines = ['FOX FOUNDRY BATTLE PLAN - LEGION ' + legion, ''];
     const teams = parseRoster(state.roster);
+    const sites = buildings();
+    let previous = null;
     [1, 2, 3].forEach((ph) => {
       lines.push(PHASE_LABEL[ph], '-'.repeat(PHASE_LABEL[ph].length));
-      const own = owners(ph); const us = [], them = [], closed = []; let pmUs = 0, pmThem = 0;
-      buildings().forEach((b) => {
-        if (ph < b.unlock) { if (!b.workshop) closed.push(b.name); return; }
-        if (own[b.id] === 'us') { us.push(b.name); pmUs += b.pm; }
-        if (own[b.id] === 'them') { them.push(b.name); pmThem += b.pm; }
-      });
+      const own = owners(ph);
+      const us = sites.filter((site) => site.unlock <= ph && own[site.id] === 'us').map((site) => site.name);
       lines.push('FOX holds: ' + (us.join(', ') || 'nothing yet'));
-      if (closed.length) lines.push('Not open yet: ' + closed.join(', '));
+      const current = phaseAssignments(ph, sites);
+      if (!previous || assignmentKey(current) !== assignmentKey(previous)) {
+        const pos = assignmentLines(current, previous);
+        if (pos.length) lines.push('', 'Positions:', ...pos);
+      }
+      previous = current;
       const items = state.items.filter((i) => i.phase === ph);
-      const markers = items.filter((i) => i.type === 'marker');
-      const pos = [];
-      TEAM_IDS.forEach((team) => {
-        const ms = markers.filter((m) => m.color === team && m.kind !== 'foe');
-        if (!ms.length) return;
-        const rallies = ms.filter((m) => m.kind === 'rally');
-        const loots = ms.filter((m) => m.kind === 'loot');
-        const others = ms.filter((m) => m.kind !== 'rally' && m.kind !== 'loot');
-        const crew = new Map(rallies.map((r) => [r, []]));
-        const loose = [];
-        others.forEach((o) => {
-          let near = null, nd = 1e9;
-          rallies.forEach((r) => { const d = Math.hypot(r.x - o.x, r.y - o.y); if (d < nd) { nd = d; near = r; } });
-          if (near) crew.get(near).push(o.label || 'Player'); else loose.push(o);
-        });
-        pos.push('  Team ' + team + ':');
-        rallies.forEach((r) => {
-          const c = crew.get(r);
-          pos.push('    ⭐' + (r.label || 'Rally leader') + ' -> ' + rallyTarget(r, items, ph) + (c.length ? ' (with ' + c.join(', ') + ')' : ''));
-        });
-        loose.forEach((o) => pos.push('    ' + (o.label || 'Player') + ' near ' + nearestBuilding(o.x, o.y, ph)));
-        loots.forEach((l) => pos.push('    💰' + (l.label || 'Loot gatherer') + ' roams the whole map collecting dropped loot' + (ph === 3 ? ' and Workshop points' : '')));
-      });
-      const foes = markers.filter((m) => m.kind === 'foe' || (m.color === 'E' && m.kind !== 'rally'));
-      if (foes.length) { pos.push('  Enemy:'); foes.forEach((f) => pos.push('    ✖ ' + (f.label || 'Enemy rally') + ' near ' + nearestBuilding(f.x, f.y, ph))); }
-      if (pos.length) lines.push('', 'Positions:', ...pos);
       const notes = items.filter((i) => i.type === 'text' && !/^Example plan/.test(i.label)).map((n) => n.label);
       const pn = ((state.notes || {})[ph] || '').trim();
       if (pn) notes.unshift(...pn.split('\n').filter((l) => l.trim()));

@@ -1,6 +1,6 @@
 # FOX Prep Tracker: Claude Code project guide
 
-_Handoff of 2 Oct 2026, checked against `main` at commit `6d3fcb2` (cache tag `20261002-r4load`)._
+_Start with the [17 Dec 2026 release handoff](docs/05-history.md) for the current site, deployment target and verification steps._
 _Put this file at the repo root, and the `docs/` and `tools/` folders next to it. Keep them up to date as you work._
 
 This is the entry point. Read it fully, then open the doc you need:

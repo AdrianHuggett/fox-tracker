@@ -57,6 +57,39 @@ def route(r):
     return r.fulfill(body='', status=200)  # fonts, CDNs: not needed offline
 
 
+def check_foundry_assignments(frame):
+    first = [
+        ('A', 'rally', 'Lead One', 598, 108), ('A', 'rally', 'Lead Two', 580, 118),
+        ('A', 'team', 'Crew', 600, 136), ('A', 'loot', 'Gatherer', 620, 118),
+        ('B', 'rally', 'Moving Lead', 272, 320), ('B', 'team', 'Staying Crew', 263, 340),
+        ('C', 'team', 'Cross-team Support', 620, 138),
+    ]
+    second = [entry for entry in first if entry[2] != 'Moving Lead'] + [
+        ('B', 'rally', 'Moving Lead', 479, 375), ('C', 'rally', 'Relief Lead', 275, 328),
+    ]
+    items = []
+    for phase, entries in enumerate((first, second, second[::-1]), start=1):
+        for team, kind, name, x, y in entries:
+            items.append({'id': len(items) + 1, 'phase': phase, 'type': 'marker', 'kind': kind,
+                          'color': team, 'label': name, 'x': x, 'y': y})
+    frame.evaluate('''items => {
+        localStorage.setItem('fox-foundry-war-room-v4-legion', '2');
+        localStorage.setItem('fox-foundry-war-room-v4-L2', JSON.stringify({nextId: items.length + 1,
+            notes: {3: 'Watch the Workshops.'}, owners: {1: {rep4: 'us'}}, items}));
+    }''', items)
+    frame.goto(frame.url)
+    frame.locator('#createPlan').click()
+    plan = frame.locator('#planText').input_value()
+    one, later = plan.split('PHASE 2 (15-30 min)')
+    two, three = later.split('PHASE 3 (30-60 min)')
+    assert '⭐Lead One & ⭐Lead Two -> Repair Facility IV (with Crew, 💰Gatherer)' in one, one
+    assert '💰Gatherer watch out for loot drops' in one and 'Cross-team Support -> Help at Repair Facility IV' in one, one
+    assert '⭐Moving Lead -> Imperial Foundry' in two and 'Staying Crew -> Stay at Prototype Site I' in two, two
+    assert '⭐Relief Lead -> Prototype Site I' in two, two
+    assert 'Positions:' not in three and 'Notes:\n  Watch the Workshops.' in three, three
+    frame.locator('#planImg').wait_for(state='visible')
+
+
 def check_alliance_ranking(pg):
     assert open_tab(pg, 'fortress')
     fortress = pg.locator('#p-fortress')
@@ -188,6 +221,13 @@ def run(p, width, name):
         expect(icon).to_have_js_property('naturalWidth', 120)
     assert open_tab(pg, 'ref')
     assert pg.locator('.hero').is_visible()
+    slider = pg.get_by_role('slider', name='Card reflection intensity')
+    expect(slider).to_have_value('35')
+    slider.press('Home')
+    expect(pg.locator('#card-reflection-value')).to_have_text('0%')
+    slider.press('End')
+    assert pg.evaluate("localStorage.getItem('fox-card-reflection')") == '100'
+    assert pg.evaluate("document.documentElement.style.getPropertyValue('--card-reflection-strength')") == '1'
 
     # Feature checks: keep these in sync with docs/03-features.md
     open_tab(pg, 'stock'); pg.wait_for_timeout(300)
@@ -355,6 +395,7 @@ def run(p, width, name):
     foundry.locator('#undo').click()
     foundry.goto(foundry.url)
     assert 'Q' in drawn.get_attribute('d') and drawn.get_attribute('stroke-dasharray')
+    check_foundry_assignments(foundry)
 
     # The alliance map loads and Generate previews seats around the shared Bear Trap.
     open_tab(pg, 'layout'); pg.wait_for_timeout(800)

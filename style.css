@@ -163,13 +163,13 @@ input[type=search]{margin-left:auto;font:inherit;font-size:13px;background:var(-
 
 .dcard header{position:relative;display:flex;align-items:flex-start;gap:13px;
  padding:17px 18px 15px;overflow:hidden}
-.dcard header::before{content:"";position:absolute;inset:0;z-index:0;
+.dcard header::before,.reflection-setting::before{content:"";position:absolute;inset:0;z-index:0;
  background-image:
    linear-gradient(180deg,rgba(7,21,35,.34) 0%,rgba(7,21,35,.80) 62%,var(--dcard) 100%),
-   linear-gradient(90deg,rgba(var(--tint),.42),rgba(var(--tint),.10) 70%,transparent),
+   linear-gradient(90deg,rgba(var(--tint),calc(.42 * var(--card-reflection-strength,.35))),rgba(var(--tint),calc(.10 * var(--card-reflection-strength,.35))) 62%,transparent),
    var(--art-hero);
  background-size:cover,cover,250% auto;background-position:center,center,14% 60%;opacity:.95}
-.dcard header>*{position:relative;z-index:1}
+.dcard header>*,.reflection-setting>*{position:relative;z-index:1}
 .dcard .hicon{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;
  margin-top:1px}
 .dcard .hicon svg{width:30px;height:30px}
@@ -304,6 +304,11 @@ input.cell[type=number]{-moz-appearance:textfield}
 .frow span{color:var(--muted);font-size:13px}
 .frow b{font-family:"IBM Plex Mono",monospace}
 .frow input{width:130px}
+.reflection-setting{--tint:53,222,160;position:relative;overflow:hidden;display:flex;align-items:center;
+ justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+ background:var(--dcard);font-size:13px}
+.reflection-setting output{font-variant-numeric:tabular-nums}
+#card-reflection{width:100%;margin:8px 0 0;accent-color:var(--ice);cursor:pointer}
 input.wide,select.wide{font:inherit;font-size:13px;background:var(--edit);color:var(--ink);
  border:1px solid var(--edit-b);border-radius:5px;padding:4px 8px}
 select.wide{width:170px}
