@@ -638,6 +638,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-17-bear-trap-teams',date:'2026-12-17',title:'Actual map: Bear Trap teams',points:['Select a city in Actual map and choose BT1 or BT2 under Bear Trap; with Select area you can set a whole group at once. BT1 cities show in pink, BT2 in green, for every member.']},
   {id:'2026-12-17-foundry-assignments',date:'2026-12-17',title:'Clearer Foundry plan assignments',points:['Foundry plans group players by building, identify who stays when a leader moves, and skip repeated positions.']},
   {id:'2026-12-17-card-reflection',date:'2026-12-17',title:'Adjust the dashboard card reflection',points:['Open Appearance settings in Reference to adjust the dashboard card reflection.']},
   {id:'2026-12-14-utc-income',date:'2026-12-14',title:'Backpack projections follow UTC',points:['Free / day updates at midnight UTC using completed days. Today’s gains update Have and Projected immediately.']},
@@ -2033,7 +2034,7 @@ function mountLayout(){
   if(!panel||!U||panel.dataset.mounted===U.id)return;
   var owner=U.id,actual=null,latest=null,canEdit=false,isOwner=false;
   var loading=false,saving=false,stopped=false,readId=0;
-  var url='layout.html?v=20261210-sharedmap&view=actual';
+  var url='layout.html?v=20261217-bt-teams&view=actual';
   var layoutKey='fox-actual-layout-'+owner;
   panel.dataset.mounted=owner;
   var bar=document.createElement('div');

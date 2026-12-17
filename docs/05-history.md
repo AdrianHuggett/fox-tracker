@@ -2,6 +2,10 @@
 
 Newest first. The commit hashes are on `main`.
 
+## 17 Dec 2026 · Bear Trap teams
+
+- Actual map: each city can be assigned to Bear Trap 1 or 2 (Adrian: "indiquer quel joueur participe au BT1 et qui au BT2, avec différentes couleurs"). Details in 03-features (Layout planner). `tools/test-layout-map.cjs` checks the BT2 import from a layout code, the BT1 choice, the save in `cityDetails` and the reload.
+
 ## 17 Dec 2026 · Release handoff
 
 The active repository is [fox-3685/fox-3685.github.io](https://github.com/fox-3685/fox-3685.github.io). GitHub Pages serves [the site](https://fox-3685.github.io/) from the root of `main`. This checkout uses `origin`. The release cache tag is `20261217-foundry-appearance`.

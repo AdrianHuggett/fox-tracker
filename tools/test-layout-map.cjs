@@ -146,12 +146,13 @@ async function checkMapTools(page,frame){
     {id:'fox',tag:'FOX',name:'Main',color:'#35c8f5'},
     {id:'ngt',tag:'NGT',name:'Neighbor',color:'#b57bff'}
   ],e:[['hq',-2,-2,'','fox'],['building',-4,2],['node',3,3],
-    ['hq',-14,-14,'','ngt'],['obstacle',4,5],['city',3,-7,'Existing player','fox',1,1]]};
+    ['hq',-14,-14,'','ngt'],['obstacle',4,5],['city',3,-7,'Existing player','fox',1,1,2]]};
   await frame.locator('#importBox').fill('FOXLAYOUT:'+Buffer.from(JSON.stringify(code)).toString('base64'));
   await frame.locator('#importBtn').click();
   await row(frame,/Bear Trap/).waitFor();
   assert.equal(await row(frame,/NGT HQ/).count(),1);
   assert.equal(await row(frame,/Existing player/).getByText('globe').count(),1);
+  assert.equal(await row(frame,/Existing player/).getByText('BT2').count(),1);
   await frame.locator('#gen0').fill('2');
   await frame.locator('#genBtn').click();
   await frame.locator('#genMsg').getByText(/players/).waitFor();
@@ -174,6 +175,17 @@ async function checkMapTools(page,frame){
   await page.evaluate(()=>document.querySelector('iframe[title="Actual map"]').contentWindow.location.reload());
   await row(frame,/Bear Trap/).getByText(/X:746 Y:460/).waitFor();
   assert.equal(await row(frame,/Existing player/).getByText('globe').count(),1);
+  assert.equal(await frame.locator('#actualSave').isDisabled(),true);
+  // Bear Trap team: BT1 / BT2 is saved with the city details and survives a reload.
+  await row(frame,/Existing player/).click();
+  await frame.locator('#selBt').selectOption('1');
+  assert.equal(await row(frame,/Existing player/).getByText('BT1').count(),1);
+  assert.match(await frame.locator('#legend').innerText(),/BT1 city \(1\)/);
+  assert.equal(await dirty(frame),true);
+  await frame.locator('#actualSave').click();
+  await page.waitForFunction(()=>window.map.layout.cityDetails.some(c=>c.name==='Existing player'&&c.bt===1));
+  await page.evaluate(()=>document.querySelector('iframe[title="Actual map"]').contentWindow.location.reload());
+  await row(frame,/Existing player/).getByText('BT1').waitFor();
   assert.equal(await frame.locator('#actualSave').isDisabled(),true);
 }
 
