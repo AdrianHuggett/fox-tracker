@@ -179,6 +179,20 @@ try {
   assert.deepEqual((await read()).layout,layout);
   assert.equal((await allianceMap()).isOwner,true);
   console.log('Shared reads, R4 rights, revoked access, revision checks and Companion compatibility passed.');
+  await sql('reset role');
+  await sql(readFileSync(new URL('../supabase/fox-map-bt-colors.sql',import.meta.url),'utf8'));
+  await sql("reset role; update public.profiles set r4_editor=true where id='"+other+"'");
+  await login(other);
+  const current=(await allianceMap()).snapshot.revision;
+  const colored={...layout,btColors:{1:'#ff00aa',2:'#00CC66'}};
+  const bt=await saveShared(current,colored);
+  assert.deepEqual((await allianceMap()).snapshot.layout.btColors,colored.btColors);
+  for(const bad of [{3:'#ffffff'},{1:'red'},{1:'#12345'},[],{1:5}])
+    await assert.rejects(saveShared(bt.revision,{...layout,btColors:bad}),{code:'22023'});
+  await assert.rejects(saveShared(bt.revision,{...layout,other:1}),{code:'22023'});
+  await sql("reset role; update public.profiles set r4_editor=false where id='"+other+"'");
+  await login(owner);
+  console.log('Bear Trap colours: saved, malformed values and unknown settings refused.');
   await sql('reset role; update public.profiles set is_admin=false');
   await login(owner);
   assert.equal(await read(),null);

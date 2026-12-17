@@ -4,6 +4,7 @@ Newest first. The commit hashes are on `main`.
 
 ## 17 Dec 2026 · Bear Trap teams
 
+- Bear Trap colours (Adrian's request, same day): colour squares in the Legend for BT1 and BT2. Needed a production change, applied as migration `fox_map_bt_colors` from `supabase/fox-map-bt-colors.sql`: `fox_map.check_layout` accepts an optional `btColors` object with keys `1`/`2` and `#rrggbb` values (anything else still refused with 22023). Tested first on PGlite (`tools/test-map-db.mjs`), then checked live: the current map passes, a bad colour is refused, permissions unchanged.
 - Actual map: each city can be assigned to Bear Trap 1 or 2 (Adrian: "indiquer quel joueur participe au BT1 et qui au BT2, avec différentes couleurs"). Details in 03-features (Layout planner). `tools/test-layout-map.cjs` checks the BT2 import from a layout code, the BT1 choice, the save in `cityDetails` and the reload.
 
 ## 17 Dec 2026 · Release handoff

@@ -8,7 +8,7 @@ Tags are case-sensitive. A missing tag means FOX for compatibility with 0.21. A 
 
 ## Share the website map
 
-Apply [fox-map-sharing.sql](../supabase/fox-map-sharing.sql) in the FOX SQL editor before deploying the shared editor. Signed-in FOX accounts can view Actual map. Supabase checks the map owner or the existing R4 editor permission for every web save. The new endpoints use the existing snapshot. Existing plans remain in account storage.
+Apply [fox-map-sharing.sql](../supabase/fox-map-sharing.sql) in the FOX SQL editor before deploying the shared editor, then [fox-map-bt-colors.sql](../supabase/fox-map-bt-colors.sql) (Bear Trap colours, applied 17 Dec 2026). Signed-in FOX accounts can view Actual map. Supabase checks the map owner or the existing R4 editor permission for every web save. The new endpoints use the existing snapshot. Existing plans remain in account storage.
 
 If you placed buildings in the owner browser before sharing was enabled, open Actual map in that browser and choose **Load buildings from this browser**, then **Save changes**. Do this before a shared layout has been saved. Review any overlapping positions before saving.
 

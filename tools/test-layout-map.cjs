@@ -187,6 +187,16 @@ async function checkMapTools(page,frame){
   await page.evaluate(()=>document.querySelector('iframe[title="Actual map"]').contentWindow.location.reload());
   await row(frame,/Existing player/).getByText('BT1').waitFor();
   assert.equal(await frame.locator('#actualSave').isDisabled(),true);
+  // Each team colour can be chosen, is shared with the map and comes back after a reload.
+  await frame.locator('.btCol[data-bt="1"]').fill('#123456');
+  assert.equal(await dirty(frame),true);
+  await frame.locator('#actualSave').click();
+  await page.waitForFunction(()=>window.map.layout.btColors?.[1]==='#123456');
+  assert.equal(await page.evaluate(()=>window.map.layout.btColors[2]),'#3ddc84');
+  await page.evaluate(()=>document.querySelector('iframe[title="Actual map"]').contentWindow.location.reload());
+  await row(frame,/Existing player/).getByText('BT1').waitFor();
+  assert.equal(await frame.locator('.btCol[data-bt="1"]').inputValue(),'#123456');
+  assert.equal(await frame.locator('#actualSave').isDisabled(),true);
 }
 
 async function check(browser,width,role){

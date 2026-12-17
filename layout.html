@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EcCCFt7GUkmR3q4yvOrxMmio7rk4ubbxUfO6HFtr3qo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ojht6KyhAIBTZKadhttBMNOFUKgXlA9mh8UwsenVTLg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Alliance layout planner (Alliance tab, every member). Self-contained page shown in an iframe by
      mountLayout() in app.js. Each member's layout is saved on their account (see "account storage" at
@@ -97,8 +97,7 @@ body:not(.editing) #actualActions{display:none}
 .tag{font:600 10px var(--head);letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:5px;margin-left:6px}
 .tag.dup{background:rgba(255,179,71,.18);color:var(--warn)}
 .tag.globe{background:rgba(255,224,102,.16);color:#FFE066}
-.tag.bt1{background:rgba(255,94,138,.18);color:#FF5E8A}
-.tag.bt2{background:rgba(61,220,132,.18);color:#3DDC84}
+.legend input.btCol{flex:none;width:20px;height:20px;padding:0;border:1px solid rgba(140,200,240,.55);border-radius:4px;background:none;cursor:pointer}
 #btGroup{display:inline-flex;align-items:center;gap:4px}#btGroup[hidden]{display:none}#btGroup span{font-size:12px;color:var(--mut,#9AB6D0)}
 .sel label.chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:12.5px;margin:10px 0 2px;cursor:pointer}.sel label.chk input{margin-top:2px;accent-color:#FFE066}
 .tag.out{background:rgba(255,89,70,.18);color:var(--bad)}
@@ -319,11 +318,11 @@ function isLocked(e){return !!locks[kindOf(e)];}
 var LOCKNAME={node:'Nodes',obstacle:'Obstacles',city:'Cities',building:'Bear Traps'};
 function lockKey(k){return k==='flag'||k==='hq'?k+'-'+curAl:k;}
 function lockName(k){var m=/^(flag|hq)-(.+)$/.exec(k);return m?alTag(m[2])+(m[1]==='flag'?' flags':' HQs'):LOCKNAME[k]||k;}
-function snapshot(){return JSON.stringify({ents:ents,anchor:anchor,alliances:ALS,
+function snapshot(){return JSON.stringify({ents:ents,anchor:anchor,alliances:ALS,btColors:BTCOL,
   locks:editing?locks:undefined,gen:editing?genCounts:undefined});}
 function pushHistory(before){if(editing)redo=[];history.push(before||snapshot());if(history.length>60)history.shift();}
 function save(){if(actual){if(editing)updateEditor();return;}try{localStorage.setItem(KEY,snapshot());}catch(e){}cloudSave();}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.ents)){ents=cleanEnts(s.ents);anchor=cleanAnchor(s.anchor,anchor);ALS=cleanAls(s.alliances);return true;}}catch(e){}return false;}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.ents)){ents=cleanEnts(s.ents);anchor=cleanAnchor(s.anchor,anchor);ALS=cleanAls(s.alliances);BTCOL=cleanBt(s.btColors);return true;}}catch(e){}return false;}
 /* Every member starts from the joint FOX + NGT map without its cities (HQs, Bear Traps, banners, nodes) and builds from there. */
 function rowEnt(r){var e={type:r[0],x:r[1],y:r[2],w:SIZE[r[0]]||1};if(r[0]==='city')e.name=r[3];if(r[4])e.al=r[4];return e;}
 function startMap(){return JOINT.filter(function(r){return r[0]!=='city';}).map(rowEnt);}
@@ -358,7 +357,11 @@ function gameCoord(o,origin){var tx=o.x+o.w-1,ty=o.y+o.w-1;
    3x3 city spots with the globe in the middle. A city counts when it stands fully inside that square. */
 var GLOBE='#FFE066';
 /* Bear Trap teams: a city marked bt 1 or 2 is drawn in its trap's colour instead of its alliance's. */
-var BTCOL={1:'#FF5E8A',2:'#3DDC84'};
+var BTDEF={1:'#ff5e8a',2:'#3ddc84'},BTCOL={1:BTDEF[1],2:BTDEF[2]};
+function cleanBt(o){var out={1:BTDEF[1],2:BTDEF[2]};if(o&&typeof o==='object'&&!Array.isArray(o))[1,2].forEach(function(b){var c=o[b];if(typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))out[b]=c.toLowerCase();});return out;}
+/* Saved only when changed, so maps with the default colours keep their exact saved content. */
+function btSaved(){return BTCOL[1]!==BTDEF[1]||BTCOL[2]!==BTDEF[2]?{1:BTCOL[1],2:BTCOL[2]}:undefined;}
+function btTag(b){return '<span class="tag" style="color:'+BTCOL[b]+';background:'+BTCOL[b]+'2e">BT'+b+'</span>';}
 function btOf(e){return e&&e.type==='city'&&(e.bt===1||e.bt===2)?e.bt:0;}
 function globeZone(g){return {x:g.x-2,y:g.y-2,w:g.w+4};}
 function inZone(c,z){return c.x>=z.x&&c.x+c.w<=z.x+z.w&&c.y>=z.y&&c.y+c.w<=z.y+z.w;}
@@ -516,7 +519,7 @@ function panel(){analyse();var cities=ents.filter(function(e){return e.type==='c
     .sort(function(a,b){return (ORDER[a.c.type]-ORDER[b.c.type])||((a.t===null?1e9:a.t)-(b.t===null?1e9:b.t))||(a.c.name||'').localeCompare(b.c.name||'');});
   var kindCount={};
   $('list').innerHTML=rows.map(function(r){var e=r.c,i=ents.indexOf(e),g=gameCoord(e),title;
-    if(e.type==='city')title=(actual?esc('['+alTag(alOf(e))+'] '):'')+esc(e.name||'(no name)')+(btOf(e)?'<span class="tag bt'+btOf(e)+'">BT'+btOf(e)+'</span>':'')+(e.globe?'<span class="tag globe">globe</span>':'')+(analysis.dup(e)?'<span class="tag dup">twice</span>':'')+((!actual||editing)&&analysis.out(e)?'<span class="tag out">outside</span>':'');
+    if(e.type==='city')title=(actual?esc('['+alTag(alOf(e))+'] '):'')+esc(e.name||'(no name)')+(btOf(e)?btTag(btOf(e)):'')+(e.globe?'<span class="tag globe">globe</span>':'')+(analysis.dup(e)?'<span class="tag dup">twice</span>':'')+((!actual||editing)&&analysis.out(e)?'<span class="tag out">outside</span>':'');
     else{var kk=nameOf(e);kindCount[kk]=(kindCount[kk]||0)+1;
       title='<b>'+esc(kk)+(ents.filter(function(x){return x.type!=='city'&&nameOf(x)===kk;}).length>1?' '+kindCount[kk]:'')+'</b>';}
     return '<div class="li" data-i="'+i+'" role="button" tabindex="0"><span>'+title+'<br><small>X:'+g.x+' Y:'+g.y+'</small></span><span class="t">'+(e.type==='city'?(r.t===null?'–':r.t+'s'):'')+'</span></div>';}).join('')||'<p class="msg">Nothing matches.</p>';
@@ -536,7 +539,7 @@ function panel(){analyse();var cities=ents.filter(function(e){return e.type==='c
 function alOptions(){return ALS.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.tag+(a.name?' · '+a.name:''))+'</option>';}).join('');}
 function renderAlliances(){var cnt={};ALS.forEach(function(a){cnt[a.id]={flag:0,hq:0,city:0};});
   ents.forEach(function(e){var id=e.type==='city'?cityAl(e):hasAl(e.type)?alOf(e):null;if(id&&cnt[id])cnt[id][e.type]++;});
-  var sig=JSON.stringify([ALS,cnt,ents.filter(btOf).map(btOf).join('')]);if($('alList').dataset.sig===sig){if($('alPick').value!==curAl)$('alPick').value=curAl;return;}$('alList').dataset.sig=sig;
+  var sig=JSON.stringify([ALS,cnt,ents.filter(btOf).map(btOf).join(''),BTCOL]);if($('alList').dataset.sig===sig){if($('alPick').value!==curAl)$('alPick').value=curAl;return;}$('alList').dataset.sig=sig;
   if(actual&&!editing)$('alList').innerHTML=ALS.map(function(a){return '<span style="border-left:4px solid '+a.color+';padding:2px 8px">'+esc(a.tag)+'</span>';}).join('');
   else $('alList').innerHTML=ALS.map(function(a){var c=cnt[a.id],used=c.flag+c.hq+c.city;
     return '<div class="alrow" data-id="'+esc(a.id)+'"><input type="color" class="alCol" value="'+esc(a.color)+'" aria-label="'+esc(a.tag)+' colour"><input type="text" class="alTag" maxlength="4" value="'+esc(a.tag)+'" aria-label="'+esc(a.tag)+' tag"><input type="text" class="alName" maxlength="30" value="'+esc(a.name||'')+'" placeholder="Alliance name" aria-label="'+esc(a.tag)+' name">'
@@ -544,7 +547,7 @@ function renderAlliances(){var cnt={};ALS.forEach(function(a){cnt[a.id]={flag:0,
       +'<div class="alcnt">'+c.flag+' flag'+(c.flag===1?'':'s')+(c.hq?' · '+c.hq+' HQ':'')+' · '+c.city+' cit'+(c.city===1?'y':'ies')+'</div></div>';}).join('');
   $('alPick').innerHTML=alOptions();$('alPick').value=curAl;$('alPick').style.borderLeftColor=alColor(curAl);$('selAl').innerHTML=alOptions();if(selected&&hasAl(selected.type))$('selAl').value=alOf(selected);
   $('legend').innerHTML=ALS.map(function(a){return '<li><i style="background:'+esc(a.color)+'"></i>'+esc(a.tag)+' banner</li><li><i style="background:'+shade(a.color,.4)+'"></i>'+esc(a.tag)+' city</li>';}).join('')
-    +[1,2].map(function(b){var n=ents.filter(function(e){return btOf(e)===b;}).length;return '<li><i style="background:'+shade(BTCOL[b],.62)+'"></i>BT'+b+' city ('+n+')</li>';}).join('')
+    +[1,2].map(function(b){var n=ents.filter(function(e){return btOf(e)===b;}).length;return '<li>'+(!actual||editing?'<input type="color" class="btCol" data-bt="'+b+'" value="'+BTCOL[b]+'" aria-label="BT'+b+' colour" title="Choose the BT'+b+' colour">':'<i style="background:'+shade(BTCOL[b],.62)+'"></i>')+'BT'+b+' city ('+n+')</li>';}).join('')
     +'<li><i style="background:#5A1E26"></i>City outside its banners</li><li><i style="background:#5C4318"></i>Same name as another city</li><li><i class="lk"></i>Locked</li><li><i class="hx"></i>Ground covered twice</li><li><i class="gz"></i>Globe buff (8 cities around)</li><li><i class="gb"></i>City boosted by a globe</li>';
   paintLocks();}
 /* Every city carries a unique number (num). New, pasted or imported cities get the next free one;
@@ -634,7 +637,7 @@ $('rotL').onclick=function(){rotateView(-45);};$('rotR').onclick=function(){rota
 [].forEach.call(document.querySelectorAll('[data-tool]'),function(b){b.onclick=function(){tool=b.dataset.tool;ghost=null;draw();[].forEach.call(document.querySelectorAll('[data-tool]'),function(x){x.setAttribute('aria-pressed',String(x===b));});
   if(tool!=='area'&&tool!=='select'){multi=[];if(editing)updateEditor();}
   $('hint').textContent=tool==='area'?'Drag a box around several elements, then drag one of them to move them all. Ctrl+click adds or removes one. Locked elements are left out.':tool==='select'?'Drag a city to move it. Drag empty ground to pan. Shift+drag to select several. Scroll or pinch to zoom.':tool==='delete'?'Tap anything on the map to remove it.':'Tap the map to place it. Moving stays available with Move.';};});
-function restoreEdit(s){var o=JSON.parse(s);ents=o.ents;anchor=o.anchor;ALS=o.alliances;
+function restoreEdit(s){var o=JSON.parse(s);ents=o.ents;anchor=o.anchor;ALS=o.alliances;BTCOL=cleanBt(o.btColors);
   if(editing){locks=o.locks||{};genCounts=o.gen||{};$('genTraps').dataset.sig='';paintLocks();}
   selected=null;multi=[];pasting=false;ghost=null;refresh();}
 $('undo').onclick=function(){if(history.length){if(editing)redo.push(snapshot());restoreEdit(history.pop());}};
@@ -719,6 +722,10 @@ $('selBt').onchange=function(){if(!selected||selected.type!=='city'||actual&&!ed
   var b=+btn.dataset.bt,cs=multi.filter(function(e){return e.type==='city'&&!(editing&&isLocked(e));});if(!cs.length)return;
   pushHistory();cs.forEach(function(e){if(b)e.bt=b;else delete e.bt;});refresh();if(editing)updateEditor();
   $('hint').textContent=cs.length+' cit'+(cs.length>1?'ies':'y')+(b?' assigned to Bear Trap '+b+' (BT'+b+').':' no longer assigned to a Bear Trap.');};});
+var btBefore=null;
+$('legend').addEventListener('input',function(ev){var t=ev.target;if(!t.classList||!t.classList.contains('btCol')||actual&&!editing)return;if(!btBefore)btBefore=snapshot();BTCOL[+t.dataset.bt]=t.value.toLowerCase();draw();});
+$('legend').addEventListener('change',function(ev){var t=ev.target;if(!t.classList||!t.classList.contains('btCol')||actual&&!editing)return;BTCOL[+t.dataset.bt]=t.value.toLowerCase();pushHistory(btBefore||undefined);btBefore=null;refresh();
+  $('hint').textContent='BT'+t.dataset.bt+' colour changed.'+(editing?' Save changes to share it.':'');});
 $('selSave').onclick=rename;$('selName').onkeydown=function(ev){if(ev.key==='Enter')rename();};
 $('copyLink').onclick=function(){var link=shareLink(),skip=encode.skipped?' '+encode.skipped+' element'+(encode.skipped>1?'s are':' is')+' too far from the HQ for a WOS Nerds link and were left out.':'';if(encode.otherSkipped)skip+=' '+encode.otherSkipped+' flag'+(encode.otherSkipped>1?'s and HQs':' or HQ')+' of a third alliance '+(encode.otherSkipped>1?'were':'was')+' left out because WOS Nerds links support only two alliances. Copy layout code to keep every flag.';var done=function(ok){$('shareMsg').textContent=(ok?'Link copied. Paste it in your alliance chat or open it on wosnerds.com.':'Copying was blocked. Select the link below and copy it.')+skip;if(!ok){$('importBox').value=link;$('importBox').select();}};
   try{navigator.clipboard.writeText(link).then(function(){done(true);},function(){done(false);});}catch(e){done(false);}};
@@ -860,14 +867,14 @@ $('jointBtn').onclick=function(){var joint=JOINT.map(function(r){var e={type:r[0
   pushHistory();ents=joint;anchor={x:411,y:530};selected=null;refresh();fit();
   $('genMsg').textContent='Joint plan loaded: 2 flags and 60 cities per alliance, 4 Bear Traps on the border, flags edge to edge. Undo brings back your previous map.';};
 /* Layout code: the whole map (every element, anchor, locks and alliances), with no distance limit. */
-function layoutCode(){var o={v:1,a:[anchor.x,anchor.y],l:locks,al:ALS,e:ents.map(function(e){var r=[e.type,e.x,e.y];if(e.type==='city'){r.push(e.name||'',e.al||'');if(e.num||e.globe||btOf(e))r.push(e.num||0);if(e.globe||btOf(e))r.push(e.globe?1:0);if(btOf(e))r.push(e.bt);}else if(hasAl(e.type))r.push('',alOf(e));return r;})};
+function layoutCode(){var o={v:1,a:[anchor.x,anchor.y],l:locks,al:ALS,bc:btSaved(),e:ents.map(function(e){var r=[e.type,e.x,e.y];if(e.type==='city'){r.push(e.name||'',e.al||'');if(e.num||e.globe||btOf(e))r.push(e.num||0);if(e.globe||btOf(e))r.push(e.globe?1:0);if(btOf(e))r.push(e.bt);}else if(hasAl(e.type))r.push('',alOf(e));return r;})};
   var bytes=new TextEncoder().encode(JSON.stringify(o)),s='';bytes.forEach(function(b){s+=String.fromCharCode(b);});return 'FOXLAYOUT:'+btoa(s);}
 function readCode(v){var raw=atob(v.replace(/^FOXLAYOUT:/,'').trim()),b=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
-  var o=JSON.parse(new TextDecoder().decode(b));return {anchor:cleanAnchor({x:o.a[0],y:o.a[1]},ANCHOR_DEFAULT),locks:cleanLocks(o.l),alliances:cleanAls(o.al),ents:cleanEnts(o.e.map(function(r){var e={type:r[0],x:r[1],y:r[2],w:SIZE[r[0]]||1};if(r[0]==='city'){e.name=r[3]||'';if(r[5])e.num=r[5];if(r[6])e.globe=true;if(r[7]===1||r[7]===2)e.bt=r[7];}if(r[4])e.al=r[4];return e;}))};}
+  var o=JSON.parse(new TextDecoder().decode(b));return {anchor:cleanAnchor({x:o.a[0],y:o.a[1]},ANCHOR_DEFAULT),locks:cleanLocks(o.l),alliances:cleanAls(o.al),btColors:o.bc?cleanBt(o.bc):null,ents:cleanEnts(o.e.map(function(r){var e={type:r[0],x:r[1],y:r[2],w:SIZE[r[0]]||1};if(r[0]==='city'){e.name=r[3]||'';if(r[5])e.num=r[5];if(r[6])e.globe=true;if(r[7]===1||r[7]===2)e.bt=r[7];}if(r[4])e.al=r[4];return e;}))};}
 $('copyCode').onclick=function(){var code=layoutCode();var done=function(ok){$('shareMsg').textContent=ok?'Layout code copied ('+ents.length+' elements). Send it to another member, or paste it into the box below on another device.':'Copying was blocked. Select the code below and copy it.';if(!ok){$('importBox').value=code;$('importBox').select();}};
   try{navigator.clipboard.writeText(code).then(function(){done(true);},function(){done(false);});}catch(e){done(false);}};
 $('importBtn').onclick=function(){var v=$('importBox').value.trim();if(!v){$('importMsg').textContent='Paste a link first.';return;}
-  if(/^FOXLAYOUT:/.test(v)){try{var st=readCode(v);
+  if(/^FOXLAYOUT:/.test(v)){try{var st=readCode(v);if(st.btColors)BTCOL=st.btColors;
     if(editing){loadActualLayout(st.ents,st.anchor,st.alliances||ALS,st.locks,'importMsg');return;}
     pushHistory();ents=st.ents;anchor=st.anchor;locks=st.locks;if(st.alliances)ALS=st.alliances;try{localStorage.setItem(LOCKKEY,JSON.stringify(locks));}catch(e3){}paintLocks();selected=null;refresh();fit();$('importMsg').textContent='Layout code loaded: '+ents.length+' elements. Undo goes back.';}
     catch(e4){$('importMsg').textContent='That layout code could not be read. Copy it again with "Copy layout code".';}return;}
@@ -925,12 +932,12 @@ var cloud={ready:false,timer:null,msg:'',store:null};
 try{cloud.store=!actual&&window.parent!==window&&window.parent.FOXLayoutStore||null;}catch(e){cloud.store=null;}
 function cloudSave(){if(!cloud||!cloud.store||!cloud.ready)return;clearTimeout(cloud.timer);
   cloud.timer=setTimeout(function(){cloud.msg='saving…';panel();
-    cloud.store.save({v:1,ents:ents,anchor:anchor,locks:locks,gen:genCounts,alliances:ALS}).then(function(){cloud.msg='saved to your account';panel();},
+    cloud.store.save({v:1,ents:ents,anchor:anchor,locks:locks,gen:genCounts,alliances:ALS,btColors:btSaved()}).then(function(){cloud.msg='saved to your account';panel();},
       function(e){cloud.msg='not saved to your account: '+(e&&e.message||'error');panel();});},1200);}
 if(cloud.store){cloud.msg='loading from your account…';panel();
   cloud.store.load().then(function(d){
     if(d===undefined){cloud.msg='sign in to save to your account';panel();return;}
-    if(d&&Array.isArray(d.ents)){ents=cleanEnts(d.ents);anchor=cleanAnchor(d.anchor,anchor);locks=cleanLocks(d.locks);genCounts=cleanGen(d.gen);ALS=cleanAls(d.alliances);ensureAlliances();
+    if(d&&Array.isArray(d.ents)){ents=cleanEnts(d.ents);anchor=cleanAnchor(d.anchor,anchor);locks=cleanLocks(d.locks);genCounts=cleanGen(d.gen);ALS=cleanAls(d.alliances);BTCOL=cleanBt(d.btColors);ensureAlliances();
       try{localStorage.setItem(LOCKKEY,JSON.stringify(locks));localStorage.setItem('fox-layout-gen'+SFX,JSON.stringify(genCounts));}catch(e){}
       $('genTraps').dataset.sig='';selected=null;multi=[];history=[];cloud.msg='saved to your account';paintLocks();ensureNums();refresh();fit();cloud.ready=true;}
     else{cloud.ready=true;cloudSave();}},
@@ -956,6 +963,7 @@ function actualData(list,origin,alliances,settings){
   list=list||ents;origin=origin||anchor;alliances=alliances||ALS;
   var layout=Object.assign({fixtures:[],cityDetails:[],anchor:origin,alliances:alliances},
     settings||{locks:locks,gen:genCounts,rebuild:$('genRebuild').checked,rotation:ROT,coords:showCoords});
+  var bc=btSaved();if(bc)layout.btColors=bc;
   var data={hq:null,cities:[],flags:[],layout:layout};
   list.forEach(function(e){
     var p=gameCoord(e,origin);
@@ -1078,12 +1086,12 @@ function readActual(data,strict){
     return p&&['building','node','obstacle','hq'].includes(p.type)&&add(p.type,p,false,true);
   }))return null;
   return {ents:next,alliances:Array.from(alliances.values()),anchor:{x:origin.x,y:origin.y},
-    locks:cleanLocks(layout.locks),gen:cleanGen(layout.gen),rebuild:layout.rebuild!==false,
+    locks:cleanLocks(layout.locks),gen:cleanGen(layout.gen),btColors:cleanBt(layout.btColors),rebuild:layout.rebuild!==false,
     rotation:Number.isInteger(layout.rotation)&&layout.rotation%45===0?layout.rotation:ROT,
     coords:typeof layout.coords==='boolean'?layout.coords:showCoords};
 }
 function installActual(parsed){
-  ents=parsed.ents;ALS=parsed.alliances;anchor=parsed.anchor;locks=parsed.locks;genCounts=parsed.gen;
+  ents=parsed.ents;ALS=parsed.alliances;BTCOL=parsed.btColors;anchor=parsed.anchor;locks=parsed.locks;genCounts=parsed.gen;
   selected=null;multi=[];clip=[];pasting=false;ghost=null;drag=null;curAl=ents.find(function(e){return e.reference;}).al;
   $('alList').dataset.sig='';$('genTraps').dataset.sig='';$('genRebuild').checked=parsed.rebuild;
   ROT=parsed.rotation;showCoords=parsed.coords;$('coordsToggle').setAttribute('aria-pressed',String(showCoords));
